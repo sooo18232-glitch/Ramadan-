@@ -1,0 +1,1828 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>البوابة الرمضانية</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      font-family: "Segoe UI", "Geeza Pro", "Noto Sans Arabic", Tahoma, system-ui, sans-serif;
+      background: radial-gradient(circle at top center, #3b1d60 0%, #140f2d 48%, #090716 100%);
+      min-height: 100vh;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass { background: rgba(20,15,42,0.92); backdrop-filter: blur(14px); border: 1px solid rgba(251,191,36,0.28); }
+    .gold-btn { background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 65%, #d97706 100%); color: #140f2d; }
+    @keyframes pulseRing { 0%{transform:scale(1);box-shadow:0 0 0 0 rgba(251,191,36,0.55);} 70%{transform:scale(1.03);box-shadow:0 0 0 22px rgba(251,191,36,0);} 100%{transform:scale(1);box-shadow:0 0 0 0 rgba(251,191,36,0);} }
+    .buzz-ready { animation: pulseRing 1.8s infinite; }
+    @keyframes alertGlow { 0%,100%{box-shadow:0 0 0 0 rgba(244,63,94,0.4);} 50%{box-shadow:0 0 18px 4px rgba(251,191,36,0.5);} }
+    .alert-glow { animation: alertGlow 1.1s infinite; }
+    @keyframes stagePop { 0%{opacity:0;transform:translateY(14px) scale(0.97);} 100%{opacity:1;transform:translateY(0) scale(1);} }
+    .stage-pop { animation: stagePop 0.35s cubic-bezier(.22,1,.36,1); }
+    @keyframes scoreBump { 0%{transform:scale(1);} 40%{transform:scale(1.22);} 100%{transform:scale(1);} }
+    .score-bump { animation: scoreBump 0.4s ease; }
+    .hex-board { display:flex; flex-direction:column; align-items:center; padding:1rem .5rem; border-radius:1.25rem; background:linear-gradient(135deg,rgba(16,185,129,.18) 0%,rgba(15,23,42,.92) 25%,rgba(15,23,42,.92) 75%,rgba(251,191,36,.18) 100%); border:2px solid rgba(251,191,36,.35); }
+    .hex-row { display:flex; justify-content:center; gap:5px; margin-top:-12px; }
+    .hex-row:first-child { margin-top:0; }
+    .hex-row.shift { transform:translateX(-22px); }
+    .hex-cell { width:40px; height:45px; clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%); display:flex; align-items:center; justify-content:center; font-size:1.05rem; font-weight:900; transition:transform .16s ease, filter .16s ease; }
+    .hex-cell:hover:not(:disabled) { transform:scale(1.14); filter:brightness(1.15); }
+    @media (min-width: 640px) { .hex-cell{width:54px;height:60px;font-size:1.35rem;} .hex-row{gap:7px;margin-top:-15px;} .hex-row.shift{transform:translateX(-30px);} }
+
+    @keyframes hexGlow { 0%,100%{box-shadow:0 0 12px rgba(16,185,129,.45),0 0 28px rgba(251,191,36,.2);} 50%{box-shadow:0 0 22px rgba(56,189,248,.6),0 0 42px rgba(251,191,36,.35);} }
+    .hex-board-glow {
+      background:
+        radial-gradient(circle at 20% 20%, rgba(16,185,129,.35), transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(56,189,248,.32), transparent 50%),
+        radial-gradient(circle at 50% 90%, rgba(251,191,36,.28), transparent 55%),
+        linear-gradient(135deg, rgba(15,23,42,.95) 0%, rgba(24,14,54,.96) 50%, rgba(15,23,42,.95) 100%) !important;
+      border: 2px solid rgba(251,191,36,.55) !important;
+      animation: hexGlow 4s ease-in-out infinite;
+    }
+    .hex-cell {
+      box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 4px 10px rgba(0,0,0,.35);
+      cursor: pointer;
+    }
+    .hex-cell-active {
+      outline: 3px solid #fde047;
+      transform: scale(1.18) !important;
+      filter: brightness(1.22);
+      z-index: 10;
+    }
+    @keyframes timerShrink { from{width:100%;} to{width:0%;} }
+    .timer-run { animation: timerShrink 10s linear forwards; }
+    .line-clamp-1 { overflow:hidden; display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; }
+
+    .hex-diff-easy { background: linear-gradient(180deg, #ecfdf5 0%, #a7f3d0 100%) !important; color: #064e3b !important; box-shadow: inset 0 -4px 0 rgba(16,185,129,.35), 0 4px 10px rgba(0,0,0,.3); }
+    .hex-diff-med  { background: linear-gradient(180deg, #fffbeb 0%, #fde68a 100%) !important; color: #78350f !important; box-shadow: inset 0 -4px 0 rgba(245,158,11,.35), 0 4px 10px rgba(0,0,0,.3); }
+    .hex-diff-hard { background: linear-gradient(180deg, #fff1f2 0%, #fecdd3 100%) !important; color: #881337 !important; box-shadow: inset 0 -4px 0 rgba(244,63,94,.35), 0 4px 10px rgba(0,0,0,.3); }
+    .diff-pill-active { background: linear-gradient(135deg,#fbbf24,#f59e0b) !important; color:#0f172a !important; border-color:#fde68a !important; transform:scale(1.04); }
+  </style>
+</head>
+<body class="text-slate-100 antialiased">
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] hidden px-5 py-2.5 rounded-full bg-amber-400 text-slate-950 font-black text-xs shadow-xl text-center"></div>
+
+  <!-- ROLE SELECTOR -->
+  <main id="roleView" class="max-w-3xl mx-auto px-4 py-10 space-y-6 text-center">
+    <div class="text-6xl">🏮📱📺</div>
+    <h1 class="text-3xl sm:text-4xl font-black text-white">البوابة الرمضانية</h1>
+    <p id="modeBadge" class="inline-block px-4 py-1.5 rounded-full text-xs font-black bg-amber-400/20 border border-amber-400/50 text-amber-200"></p>
+    <p class="text-sm text-slate-300 leading-relaxed max-w-xl mx-auto">
+      تحكم كامل للمذيع · 2 إلى 4 فرق · تصويت اللاعبين على اللعبة الجاية · قدرات خاصة بموافقة المذيع · ووضع جاهز لشاشة التلفزيون!
+    </p>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+      <button id="chooseHostBtn" type="button" class="glass rounded-3xl p-6 border-2 border-amber-400/60 hover:scale-[1.03] transition space-y-2">
+        <div class="text-5xl">🎙️</div>
+        <div class="text-xl font-black text-amber-300">أنا المذيع</div>
+        <div class="text-xs text-slate-300">الآيباد الرئيسي، الموافقات، والباركود</div>
+      </button>
+      <button id="choosePlayerBtn" type="button" class="glass rounded-3xl p-6 border-2 border-emerald-400/60 hover:scale-[1.03] transition space-y-2">
+        <div class="text-5xl">📱</div>
+        <div class="text-xl font-black text-emerald-300">أنا لاعب</div>
+        <div class="text-xs text-slate-300">الجرس + التصويت + طلب القدرات</div>
+      </button>
+      <button id="chooseTvBtn" type="button" class="glass rounded-3xl p-6 border-2 border-sky-400/60 hover:scale-[1.03] transition space-y-2">
+        <div class="text-5xl">📺</div>
+        <div class="text-xl font-black text-sky-300">شاشة التلفزيون</div>
+        <div class="text-xs text-slate-300">عرض ضخم للنتائج والفائز بالجرس</div>
+      </button>
+    </div>
+    <div id="gamesLibraryStrip" class="glass rounded-3xl p-4 space-y-2.5 text-center border border-amber-400/25">
+      <div class="text-xs font-black text-amber-300">📚 مكتبة كل الألعاب المباشرة (اضغط لفتح أي لعبة)</div>
+      <div class="flex flex-wrap justify-center gap-2 text-xs font-bold">
+        <a href="./majlis_hub.html" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-amber-400/35 text-amber-200 hover:bg-amber-400/15">🏮 بوابة المجلس (بدون نت)</a>
+        <a href="./seenjeem_app.html" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-slate-200 hover:border-amber-400">📺 سين جيم</a>
+        <a href="./mkrk_game.html" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-slate-200 hover:border-amber-400">👾 مكرك (11 لعبة)</a>
+        <a href="./group_game.html" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-slate-200 hover:border-amber-400">🎉 اللعبة الجماعية</a>
+        <a href="./taasees_academy.html" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-slate-200 hover:border-amber-400">🎓 الأكاديمية التأسيسية</a>
+        <a href="./lie_game.html" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-slate-200 hover:border-amber-400">🕵️ أخطر كذبة</a>
+        <a href="./fawazeer_app.html" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-slate-200 hover:border-amber-400">🧠 فوازير رمضان</a>
+        <a href="./kids_game_7.html" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-slate-200 hover:border-amber-400">🦋 تحدي الأبطال (7 سنوات)</a>
+        <a href="./thaqafa_app.html" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-slate-200 hover:border-amber-400">📚 مسارات الثقافة</a>
+      </div>
+    </div>
+  </main>
+
+  <!-- HOST VIEW (Spacious Studio Console with 3 Tabs & 28-Letter Huroof Honeycomb) -->
+  <section id="hostView" class="hidden max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+    <!-- Top Compact Studio Header -->
+    <div class="glass rounded-3xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 border border-amber-400/35">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="text-2xl">🎙️</span>
+        <div>
+          <div class="text-xs font-black text-amber-300">البوابة الرمضانية — شاشة المذيع</div>
+          <div class="text-xl sm:text-2xl font-black text-white flex flex-wrap items-center gap-2">
+            <span>الغرفة: <span id="hostRoomCode" class="text-emerald-300 tracking-widest">----</span></span>
+            <span id="hostActiveGameBadge" class="text-xs px-3 py-1 rounded-full bg-indigo-500/30 border border-indigo-400/50 text-indigo-200 font-black">بانتظار اختيار اللعبة</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-1 bg-slate-900/90 border border-white/15 rounded-xl p-1 text-xs font-black">
+          <span class="px-1.5 text-slate-400">الفرق:</span>
+          <button type="button" data-tc="2" class="tc-btn px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950">2</button>
+          <button type="button" data-tc="3" class="tc-btn px-2.5 py-1 rounded-lg text-slate-300">3</button>
+          <button type="button" data-tc="4" class="tc-btn px-2.5 py-1 rounded-lg text-slate-300">4</button>
+        </div>
+        <button id="hostUnlockBtn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs hover:scale-105 transition">🔓 افتح الأجراس</button>
+        <button id="hostLockBtn" type="button" class="px-3 py-2 rounded-xl bg-rose-500/85 text-white font-black text-xs">🔒 اقفل</button>
+        <button id="hostMuteBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-white/15 text-slate-200 font-black text-xs hover:border-amber-400">🔊 الصوت</button>
+        <button id="hostOpenTvBtn" type="button" class="px-3 py-2 rounded-xl bg-sky-500/25 border border-sky-400/50 text-sky-200 font-black text-xs">📺 رابط التلفزيون</button>
+        <button id="hostCopyBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/15 text-slate-200 font-black text-xs">📋 نسخ الرابط</button>
+        <button id="hostSwitchBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-900 text-slate-400 font-bold text-xs">خروج</button>
+      </div>
+    </div>
+
+    <!-- PENDING POWER-UP APPROVAL ALERT -->
+    <div id="hostReqBox" class="hidden glass rounded-3xl p-5 border-2 border-amber-400 bg-amber-500/15 alert-glow"></div>
+
+    <!-- LIVE SCOREBOARD (Big & Airy) -->
+    <div id="hostScoreGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+    <!-- STUDIO TABS (Keeps iPad screen super clean & spacious!) -->
+    <div class="flex flex-wrap gap-2">
+      <button type="button" data-htab="stage" class="htab-btn flex-1 min-w-[140px] py-3 rounded-2xl bg-amber-400 text-slate-950 font-black text-sm shadow-lg transition">🎮 مسرح اللعب والأسئلة</button>
+      <button type="button" data-htab="buzz" class="htab-btn flex-1 min-w-[140px] py-3 rounded-2xl glass text-slate-200 font-black text-sm transition hover:border-amber-400/60">⚡ ترتيب الأجراس</button>
+      <button type="button" data-htab="qr" class="htab-btn flex-1 min-w-[140px] py-3 rounded-2xl glass text-slate-200 font-black text-sm transition hover:border-amber-400/60">📱 الباركود والتصويت</button>
+    </div>
+
+    <!-- SMART MAJLIS TOOLS STRIP (Merged from بوابة المجلس) -->
+    <div class="glass rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 border border-amber-400/25">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="mjCoinBtn" type="button" class="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl bg-amber-400/15 border border-amber-400/50 text-amber-200 font-black text-xs hover:bg-amber-400/25 transition">🎲 قرعة البداية</button>
+        <button id="mjVarBtn" type="button" class="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl bg-rose-500/20 border border-rose-400/50 text-rose-200 font-black text-xs hover:bg-rose-500/30 transition">📺 غرفة VAR</button>
+        <button id="mjNightsBtn" type="button" class="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-200 font-black text-xs hover:bg-sky-500/30 transition">📅 سجل الليالي</button>
+        <button id="mjCrownBtn" type="button" class="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl gold-btn font-black text-xs hover:scale-105 transition">👑 تتويج البطل</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span id="mjStreakBadge" class="hidden px-2.5 py-1 rounded-full bg-orange-500/20 border border-orange-400/40 text-orange-200 font-black text-[11px]">🔥 سلسلة: 0</span>
+        <button id="mjClapBtn" type="button" title="تصفيق" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-xs font-bold hover:border-amber-400">👏</button>
+        <button id="mjDrumBtn" type="button" title="قرع طبول" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-xs font-bold hover:border-amber-400">🥁</button>
+        <button id="mjWhistleBtn" type="button" title="صافرة حكم" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-xs font-bold hover:border-amber-400">📯</button>
+        <button id="mjPauseBtn" type="button" title="استراحة" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-xs font-bold text-slate-200 hover:border-amber-400">⏸️ استراحة</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: FULL-SCREEN PLAYABLE GAME STAGE (Real Game Boards, Zero Blank Forms!) -->
+    <div id="htabStage" class="space-y-4">
+      <!-- Game Picker Grid -->
+      <div id="hostGamePicker" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 stage-pop">
+        <button type="button" data-launch="horoof" data-wiki="Arab_League" class="hg-launch relative overflow-hidden rounded-3xl h-40 sm:h-44 p-5 bg-gradient-to-br from-emerald-600/85 via-teal-800/85 to-slate-950 border-2 border-emerald-400/70 text-right flex flex-col justify-end shadow-2xl hover:scale-[1.03] hover:shadow-amber-400/25 transition group">
+          <img class="hg-bg-img absolute inset-0 w-full h-full object-cover opacity-35 group-hover:opacity-50 group-hover:scale-110 transition duration-500 " src="https://flagcdn.com/w320/sa.png" alt="حروف مع عزيز" loading="lazy" />
+          <div class="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-transparent"></div>
+          <div class="relative z-10 space-y-1">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur text-[10px] font-black text-white border border-white/20">84 سؤال (3 لكل حرف)</span>
+            <div class="text-xl sm:text-2xl font-black text-white drop-shadow">حروف مع عزيز</div>
+            <div class="text-[11px] font-bold text-emerald-200 line-clamp-1">84 سؤال (3 لكل حرف) · خلية نحل متوهجة</div>
+          </div>
+        </button>
+        <button type="button" data-launch="fawazeer" data-wiki="Lantern" class="hg-launch relative overflow-hidden rounded-3xl h-40 sm:h-44 p-5 bg-gradient-to-br from-amber-600/85 via-orange-800/85 to-slate-950 border-2 border-amber-400/70 text-right flex flex-col justify-end shadow-2xl hover:scale-[1.03] hover:shadow-amber-400/25 transition group">
+          <img class="hg-bg-img absolute inset-0 w-full h-full object-cover opacity-35 group-hover:opacity-50 group-hover:scale-110 transition duration-500 hidden" src="" alt="فوازير أبو عمر" loading="lazy" />
+          <div class="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-transparent"></div>
+          <div class="relative z-10 space-y-1">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur text-[10px] font-black text-white border border-white/20">70 فزورة ذكاء جاهزة مع زر التلميح</span>
+            <div class="text-xl sm:text-2xl font-black text-white drop-shadow">فوازير أبو عمر</div>
+            <div class="text-[11px] font-bold text-amber-200 line-clamp-1">70 فزورة ذكاء جاهزة مع زر التلميح</div>
+          </div>
+        </button>
+        <button type="button" data-launch="seenjeem" data-wiki="Kingdom_Centre" class="hg-launch relative overflow-hidden rounded-3xl h-40 sm:h-44 p-5 bg-gradient-to-br from-sky-600/85 via-indigo-900/85 to-slate-950 border-2 border-sky-400/70 text-right flex flex-col justify-end shadow-2xl hover:scale-[1.03] hover:shadow-amber-400/25 transition group">
+          <img class="hg-bg-img absolute inset-0 w-full h-full object-cover opacity-35 group-hover:opacity-50 group-hover:scale-110 transition duration-500 hidden" src="" alt="سين جيم" loading="lazy" />
+          <div class="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-transparent"></div>
+          <div class="relative z-10 space-y-1">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur text-[10px] font-black text-white border border-white/20">8 فئات متناسقة</span>
+            <div class="text-xl sm:text-2xl font-black text-white drop-shadow">سين جيم</div>
+            <div class="text-[11px] font-bold text-sky-200 line-clamp-1">8 فئات متناسقة · 48 سؤال (200/400/600)</div>
+          </div>
+        </button>
+        <button type="button" data-launch="mkrk" data-wiki="Lightning" class="hg-launch relative overflow-hidden rounded-3xl h-40 sm:h-44 p-5 bg-gradient-to-br from-fuchsia-700/85 via-purple-900/85 to-slate-950 border-2 border-fuchsia-400/70 text-right flex flex-col justify-end shadow-2xl hover:scale-[1.03] hover:shadow-amber-400/25 transition group">
+          <img class="hg-bg-img absolute inset-0 w-full h-full object-cover opacity-35 group-hover:opacity-50 group-hover:scale-110 transition duration-500 hidden" src="" alt="مكرك" loading="lazy" />
+          <div class="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-transparent"></div>
+          <div class="relative z-10 space-y-1">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur text-[10px] font-black text-white border border-white/20">60 تحدي برق ومقلوبة وحساب وصامت</span>
+            <div class="text-xl sm:text-2xl font-black text-white drop-shadow">مكرك</div>
+            <div class="text-[11px] font-bold text-fuchsia-200 line-clamp-1">60 تحدي برق ومقلوبة وحساب وصامت</div>
+          </div>
+        </button>
+        <button type="button" data-launch="images" data-wiki="Great_Pyramid_of_Giza" class="hg-launch relative overflow-hidden rounded-3xl h-40 sm:h-44 p-5 bg-gradient-to-br from-violet-700/85 via-indigo-950/85 to-slate-950 border-2 border-violet-400/70 text-right flex flex-col justify-end shadow-2xl hover:scale-[1.03] hover:shadow-amber-400/25 transition group">
+          <img class="hg-bg-img absolute inset-0 w-full h-full object-cover opacity-35 group-hover:opacity-50 group-hover:scale-110 transition duration-500 hidden" src="" alt="تحدي الصور" loading="lazy" />
+          <div class="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-transparent"></div>
+          <div class="relative z-10 space-y-1">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur text-[10px] font-black text-white border border-white/20">60 لغز صورتين بمستويات صعوبة + 24 معلم</span>
+            <div class="text-xl sm:text-2xl font-black text-white drop-shadow">تحدي الصور</div>
+            <div class="text-[11px] font-bold text-violet-200 line-clamp-1">60 لغز صورتين بمستويات صعوبة + 24 معلم</div>
+          </div>
+        </button>
+        <button type="button" data-launch="flags" data-wiki="" class="hg-launch relative overflow-hidden rounded-3xl h-40 sm:h-44 p-5 bg-gradient-to-br from-cyan-700/85 via-sky-900/85 to-slate-950 border-2 border-cyan-400/70 text-right flex flex-col justify-end shadow-2xl hover:scale-[1.03] hover:shadow-amber-400/25 transition group">
+          <img class="hg-bg-img absolute inset-0 w-full h-full object-cover opacity-35 group-hover:opacity-50 group-hover:scale-110 transition duration-500 " src="https://flagcdn.com/w320/sa.png" alt="أعلام وأمثال" loading="lazy" />
+          <div class="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-transparent"></div>
+          <div class="relative z-10 space-y-1">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur text-[10px] font-black text-white border border-white/20">36 تحدي (20 علم حقيقي + 16 مثل شعبي)</span>
+            <div class="text-xl sm:text-2xl font-black text-white drop-shadow">أعلام وأمثال</div>
+            <div class="text-[11px] font-bold text-cyan-200 line-clamp-1">36 تحدي (20 علم حقيقي + 16 مثل شعبي)</div>
+          </div>
+        </button>
+        <button type="button" data-launch="lie" data-wiki="Playing_card" class="hg-launch relative overflow-hidden rounded-3xl h-40 sm:h-44 p-5 bg-gradient-to-br from-rose-700/85 via-red-950/85 to-slate-950 border-2 border-rose-400/70 text-right flex flex-col justify-end shadow-2xl hover:scale-[1.03] hover:shadow-amber-400/25 transition group">
+          <img class="hg-bg-img absolute inset-0 w-full h-full object-cover opacity-35 group-hover:opacity-50 group-hover:scale-110 transition duration-500 hidden" src="" alt="أخطر كذبة" loading="lazy" />
+          <div class="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-transparent"></div>
+          <div class="relative z-10 space-y-1">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur text-[10px] font-black text-white border border-white/20">24 سؤال خداع ومعلومات صادمة</span>
+            <div class="text-xl sm:text-2xl font-black text-white drop-shadow">أخطر كذبة</div>
+            <div class="text-[11px] font-bold text-rose-200 line-clamp-1">24 سؤال خداع ومعلومات صادمة</div>
+          </div>
+        </button>
+        <button type="button" data-launch="thaqafa" data-wiki="Library" class="hg-launch relative overflow-hidden rounded-3xl h-40 sm:h-44 p-5 bg-gradient-to-br from-amber-700/85 via-stone-900/85 to-slate-950 border-2 border-amber-300/70 text-right flex flex-col justify-end shadow-2xl hover:scale-[1.03] hover:shadow-amber-400/25 transition group">
+          <img class="hg-bg-img absolute inset-0 w-full h-full object-cover opacity-35 group-hover:opacity-50 group-hover:scale-110 transition duration-500 hidden" src="" alt="مسارات الثقافة" loading="lazy" />
+          <div class="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-transparent"></div>
+          <div class="relative z-10 space-y-1">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur text-[10px] font-black text-white border border-white/20">50 سؤال علوم وتاريخ وجغرافيا وإسلاميات</span>
+            <div class="text-xl sm:text-2xl font-black text-white drop-shadow">مسارات الثقافة</div>
+            <div class="text-[11px] font-bold text-amber-100 line-clamp-1">50 سؤال علوم وتاريخ وجغرافيا وإسلاميات</div>
+          </div>
+        </button>
+        <button type="button" data-launch="kids" data-wiki="Giant_panda" class="hg-launch relative overflow-hidden rounded-3xl h-40 sm:h-44 p-5 bg-gradient-to-br from-pink-600/85 via-rose-900/85 to-slate-950 border-2 border-pink-400/70 text-right flex flex-col justify-end shadow-2xl hover:scale-[1.03] hover:shadow-amber-400/25 transition group">
+          <img class="hg-bg-img absolute inset-0 w-full h-full object-cover opacity-35 group-hover:opacity-50 group-hover:scale-110 transition duration-500 hidden" src="" alt="تحدي الأبطال" loading="lazy" />
+          <div class="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-transparent"></div>
+          <div class="relative z-10 space-y-1">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur text-[10px] font-black text-white border border-white/20">20 سؤال ممتع للصغار والعائلة</span>
+            <div class="text-xl sm:text-2xl font-black text-white drop-shadow">تحدي الأبطال</div>
+            <div class="text-[11px] font-bold text-pink-200 line-clamp-1">20 سؤال ممتع للصغار والعائلة</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Full-Screen Active Game Arena (Replaces picker completely!) -->
+      <div id="hostLiveArena" class="hidden space-y-4 stage-pop"></div>
+    </div>
+
+    <!-- TAB 2: BUZZER QUEUE -->
+    <div id="htabBuzz" class="hidden glass rounded-3xl p-6 sm:p-8 space-y-5 stage-pop">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-xl sm:text-2xl font-black text-white">⚡ ترتيب ضغط الأجراس المباشر</h2>
+        <span id="hostBuzzState" class="px-4 py-1.5 rounded-full text-xs font-black bg-emerald-500/20 text-emerald-300">مفتوح</span>
+      </div>
+      <div id="buzzQueue" class="space-y-3 min-h-[180px]">
+        <div class="text-center text-slate-400 py-10 font-bold text-sm">بانتظار أول لاعب يضغط الجرس...</div>
+      </div>
+      <div id="doubleBadge" class="hidden rounded-2xl bg-amber-500/20 border-2 border-amber-400/60 text-amber-200 px-4 py-2.5 text-center text-sm font-black alert-glow">🔥 تفعيل ×2 دبلها — النقطة القادمة +200!</div>
+      <div class="flex flex-wrap justify-between items-center pt-3 border-t border-white/10 gap-2">
+        <button id="toggleDoubleBtn" type="button" class="px-5 py-2.5 rounded-xl bg-amber-500/25 border border-amber-400/50 text-amber-200 font-black text-sm">×2 دبلها للجولة القادمة</button>
+        <button id="resetPtsBtn" type="button" class="px-5 py-2.5 rounded-xl bg-rose-950 text-rose-200 font-bold text-sm">تصفير كل النقاط</button>
+      </div>
+    </div>
+
+    <!-- TAB 3: QR CODE & VOTING -->
+    <div id="htabQr" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6 stage-pop">
+      <div class="glass rounded-3xl p-6 flex flex-col items-center text-center gap-4">
+        <div class="text-lg font-black text-amber-300">امسح الباركود بجوالك للدخول</div>
+        <div id="qrBox" class="bg-white p-3 rounded-2xl shadow-xl"></div>
+        <div id="joinUrlText" class="text-[11px] text-slate-400 break-all max-w-full"></div>
+        <div class="text-sm font-bold text-slate-300">اللاعبون المتصلون: <span id="playersCount" class="text-emerald-300 font-black">0</span></div>
+        <div id="playersList" class="w-full flex flex-wrap justify-center gap-2 text-xs"></div>
+      </div>
+      <div class="glass rounded-3xl p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl font-black text-white">🗳️ تصويت الألعاب</h2>
+          <button id="clearVotesBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">تصفير التصويت</button>
+        </div>
+        <div id="hostVotesList" class="space-y-2 max-h-96 overflow-y-auto"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLAYER VIEW (iPad-like interface, host controls!) -->
+  <section id="playerView" class="hidden max-w-lg mx-auto px-4 py-6 space-y-4">
+    <div id="joinForm" class="glass rounded-3xl p-6 space-y-4 text-center">
+      <div class="text-5xl">📱</div>
+      <h2 class="text-2xl font-black text-white">دخول اللاعب إلى الغرفة</h2>
+      <div class="space-y-3 text-right">
+        <label class="block text-xs font-bold text-slate-300">رمز الغرفة (4 أرقام)
+          <input id="pRoomInput" type="text" maxlength="6" placeholder="مثال: 4821" class="mt-1 w-full rounded-xl bg-slate-900 border border-amber-400/40 px-4 py-3 text-center text-xl font-black text-amber-300 tracking-widest" />
+        </label>
+        <label class="block text-xs font-bold text-slate-300">اسمك
+          <input id="pNameInput" type="text" maxlength="20" placeholder="اكتب اسمك هنا" class="mt-1 w-full rounded-xl bg-slate-900 border border-white/20 px-4 py-3 font-bold text-white" />
+        </label>
+        <div id="pTeamPickGrid" class="grid grid-cols-2 gap-2"></div>
+      </div>
+      <button id="pJoinBtn" type="button" class="w-full py-3.5 rounded-2xl gold-btn font-black text-base">ادخل اللعبة 🚀</button>
+    </div>
+
+    <div id="playerPad" class="hidden space-y-4">
+      <!-- Top Status -->
+      <div class="glass rounded-2xl p-3 flex items-center justify-between text-xs font-black">
+        <span id="pBadge"></span>
+        <span id="pGameBadge" class="text-sky-300 truncate max-w-[45%]"></span>
+        <span id="pRoomBadge" class="text-amber-300"></span>
+      </div>
+
+      <!-- Scores Strip -->
+      <div id="pScoresStrip" class="grid grid-cols-2 gap-2 text-xs"></div>
+
+      <!-- Live Question Card on Player Phone -->
+      <div id="pQuestionBox" class="hidden glass rounded-2xl p-4 text-center space-y-2 border border-sky-400/50">
+        <div id="pQCat" class="text-[11px] font-black text-sky-300"></div>
+        <div id="pQText" class="text-base sm:text-lg font-black text-white leading-relaxed"></div>
+        <div id="pQAns" class="hidden rounded-xl bg-emerald-500/20 border border-emerald-400/50 py-1.5 px-3 text-sm font-black text-emerald-300"></div>
+      </div>
+
+      <!-- Big Buzzer -->
+      <div class="glass rounded-3xl p-5 text-center space-y-3">
+        <button id="bigBuzzBtn" type="button" class="w-52 h-52 sm:w-60 sm:h-60 mx-auto rounded-full border-8 border-amber-300 bg-gradient-to-br from-rose-500 to-rose-800 text-white shadow-2xl flex flex-col items-center justify-center gap-2 active:scale-95 transition buzz-ready">
+          <span class="text-5xl">🔔</span>
+          <span id="bigBuzzLabel" class="text-xl font-black">اضغط الجرس!</span>
+        </button>
+        <div id="pRankMsg" class="font-black text-xs text-amber-200">جاهز — انتظر إشارة المذيع!</div>
+      </div>
+
+      <!-- Power-up Request Buttons (Host Approval Required!) -->
+      <div class="glass rounded-3xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-black text-amber-300">⚡ قدرات فريقك (تُطلب بموافقة المذيع)</h3>
+          <span class="text-[10px] text-slate-400 font-bold">مرة واحدة</span>
+        </div>
+        <div id="pPowersGrid" class="grid grid-cols-2 gap-2"></div>
+        <div id="pPowerStatus" class="hidden text-center text-xs font-black py-1.5 rounded-xl bg-slate-900 text-amber-200"></div>
+      </div>
+
+      <!-- Vote for Next Game -->
+      <div class="glass rounded-3xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-black text-sky-300">🗳️ صوّت للعبة الجاية</h3>
+          <span class="text-[10px] text-slate-400 font-bold">المذيع يعتمدها</span>
+        </div>
+        <div id="pVoteGrid" class="grid grid-cols-2 gap-2"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TV BIG SCREEN VIEW -->
+  <section id="tvView" class="hidden min-h-screen flex flex-col justify-between p-5 sm:p-8 gap-5">
+    <div id="tvJoinGate" class="max-w-md mx-auto my-auto glass rounded-3xl p-7 text-center space-y-4">
+      <div class="text-6xl">📺</div>
+      <h2 class="text-2xl font-black text-white">ربط شاشة التلفزيون</h2>
+      <input id="tvRoomInput" type="text" maxlength="6" placeholder="أدخل رمز الغرفة (4 أرقام)" class="w-full rounded-xl bg-slate-900 border border-sky-400/50 px-4 py-3 text-center text-2xl font-black text-sky-300 tracking-widest" />
+      <button id="tvConnectBtn" type="button" class="w-full py-3 rounded-2xl gold-btn font-black text-base">عرض الشاشة الحية 📺</button>
+    </div>
+
+    <div id="tvBoard" class="hidden flex-1 flex flex-col justify-between gap-5 max-w-7xl w-full mx-auto">
+      <div class="glass rounded-3xl px-6 py-4 flex flex-wrap items-center justify-between gap-4 border-2 border-amber-400/40">
+        <div class="flex items-center gap-3">
+          <span class="text-5xl">🏮</span>
+          <div>
+            <div class="text-sm font-black text-amber-300">البوابة الرمضانية</div>
+            <div id="tvActiveGame" class="text-2xl sm:text-3xl font-black text-white">بانتظار بدء الجولة</div>
+          </div>
+        </div>
+        <div class="text-center">
+          <div class="text-xs font-bold text-slate-400">رمز الغرفة</div>
+          <div id="tvRoomBadge" class="text-3xl sm:text-4xl font-black text-emerald-300 tracking-widest">----</div>
+        </div>
+      </div>
+
+      <!-- Giant Live Question on TV -->
+      <div id="tvQuestionBox" class="hidden glass rounded-3xl p-6 sm:p-8 text-center space-y-3 border-2 border-sky-400/70 shadow-2xl">
+        <div id="tvQCat" class="inline-block px-4 py-1 rounded-full bg-sky-500/25 text-sky-200 text-sm font-black"></div>
+        <div id="tvQMedia" class="hidden max-w-2xl mx-auto rounded-2xl overflow-hidden border border-white/20 bg-slate-950"></div>
+        <div id="tvQText" class="text-2xl sm:text-4xl font-black text-white leading-relaxed"></div>
+        <div id="tvQAns" class="hidden inline-block rounded-2xl bg-emerald-500/25 border-2 border-emerald-400 px-6 py-2 text-2xl sm:text-3xl font-black text-emerald-300"></div>
+      </div>
+
+      <!-- Giant Buzzer Spotlight / Event Banner -->
+      <div id="tvSpotlight" class="glass rounded-3xl p-8 sm:p-12 text-center border-2 border-white/15 flex-1 flex flex-col items-center justify-center gap-3">
+        <div id="tvSpotIcon" class="text-7xl sm:text-8xl">🔔</div>
+        <div id="tvSpotTitle" class="text-3xl sm:text-5xl font-black text-white">الأجراس جاهزة...</div>
+        <div id="tvSpotSub" class="text-lg sm:text-xl font-bold text-amber-300">أول لاعب يضغط يطلع اسمه هنا فوراً!</div>
+      </div>
+
+      <!-- Giant Scoreboards -->
+      <div id="tvScoreGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    </div>
+  </section>
+
+  
+  <!-- SMART MODAL: COIN FLIP (قرعة البداية) -->
+  <div id="mjCoinModal" class="hidden fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-3xl p-6 max-w-sm w-full text-center space-y-4 border-2 border-amber-400/60 stage-pop">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black text-amber-300">🎲 قرعة البداية</h3>
+        <button id="mjCoinClose" type="button" class="whitespace-nowrap shrink-0 px-3 py-1 rounded-xl bg-slate-800 text-slate-200 font-bold text-xs">إغلاق</button>
+      </div>
+      <div id="mjCoinDisc" class="mx-auto w-28 h-28 rounded-full bg-gradient-to-br from-amber-300 to-orange-500 border-4 border-white/40 flex items-center justify-center text-4xl font-black text-slate-950 shadow-2xl transition-transform duration-700">؟</div>
+      <div id="mjCoinResult" class="font-black text-lg text-white min-h-[1.75rem]">اضغط الزر لتحديد الفريق البادئ!</div>
+      <button id="mjCoinFlip" type="button" class="w-full py-3 rounded-2xl gold-btn font-black text-sm hover:scale-[1.02] transition">ارمِ القرعة الآن 🎲</button>
+    </div>
+  </div>
+
+  <!-- SMART MODAL: VAR VIDEO REVIEW -->
+  <div id="mjVarModal" class="hidden fixed inset-0 z-[100] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-3xl p-6 max-w-md w-full text-center space-y-4 border-2 border-rose-400/70 stage-pop">
+      <div class="flex items-center justify-between">
+        <span class="px-3 py-1 rounded-full bg-rose-500/25 border border-rose-400/60 text-rose-200 font-black text-xs">📺 غرفة تقنية الفيديو VAR</span>
+        <button id="mjVarClose" type="button" class="whitespace-nowrap shrink-0 px-3 py-1 rounded-xl bg-slate-800 text-slate-200 font-bold text-xs">إغلاق</button>
+      </div>
+      <div id="mjVarTitle" class="text-2xl font-black text-white">جاري مراجعة اللقطة...</div>
+      <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden"><div id="mjVarBar" class="h-full bg-gradient-to-l from-rose-500 via-amber-400 to-emerald-400 rounded-full transition-all duration-[1800ms]" style="width:0%"></div></div>
+      <div id="mjVarDesc" class="text-sm text-slate-300 font-bold">الحكم يراجع اللقطة في المجلس الآن...</div>
+      <div id="mjVarTeamPick" class="hidden flex flex-wrap justify-center gap-1.5"></div>
+      <div id="mjVarActions" class="hidden flex gap-2">
+        <button id="mjVarApprove" type="button" class="flex-1 py-3 rounded-2xl bg-emerald-500 text-slate-950 font-black text-sm">✅ هدف صحيح (+100)</button>
+        <button id="mjVarReject" type="button" class="flex-1 py-3 rounded-2xl bg-rose-600 text-white font-black text-sm">❌ تسلل (يرفض)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SMART MODAL: RAMADAN NIGHTS LOG (سجل ليالي رمضان) -->
+  <div id="mjNightsModal" class="hidden fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-3xl p-6 max-w-lg w-full space-y-4 border-2 border-sky-400/60 stage-pop max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-lg font-black text-sky-300">📅 سجل ليالي رمضان</h3>
+        <button id="mjNightsClose" type="button" class="whitespace-nowrap shrink-0 px-3 py-1 rounded-xl bg-slate-800 text-slate-200 font-bold text-xs">إغلاق</button>
+      </div>
+      <div id="mjNightsSummary" class="rounded-2xl bg-slate-900/90 border border-amber-400/30 p-3 text-center text-sm font-black text-amber-200"></div>
+      <div id="mjNightsList" class="space-y-2"></div>
+      <div class="flex flex-wrap gap-2 pt-2 border-t border-white/10">
+        <button id="mjNightsAdd" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs">احفظ سهرة اليوم الآن 💾</button>
+        <button id="mjNightsClear" type="button" class="px-4 py-2.5 rounded-xl bg-rose-500/25 border border-rose-400/50 text-rose-200 font-black text-xs">مسح السجل</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SMART MODAL: CHAMPION CORONATION (التتويج) -->
+  <div id="mjWinModal" class="hidden fixed inset-0 z-[110] bg-slate-950/88 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-3xl p-7 max-w-md w-full text-center space-y-4 border-2 border-amber-400 stage-pop shadow-2xl">
+      <div class="text-6xl">🏆</div>
+      <div class="text-xs font-black text-amber-300 tracking-wide">شاشة التتويج — بطل السهرة</div>
+      <div id="mjWinName" class="text-3xl font-black text-white"></div>
+      <div id="mjWinScore" class="text-xl font-black text-emerald-300"></div>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <div class="rounded-2xl bg-slate-900/90 border border-orange-400/35 p-3">
+          <div class="text-[11px] font-bold text-orange-300">🔥 أطول سلسلة صح</div>
+          <div id="mjWinStreak" class="text-sm font-black text-white mt-0.5">—</div>
+        </div>
+        <div class="rounded-2xl bg-slate-900/90 border border-sky-400/35 p-3">
+          <div class="text-[11px] font-bold text-sky-300">🚀 أقوى ريمونتادا</div>
+          <div id="mjWinComeback" class="text-sm font-black text-white mt-0.5">—</div>
+        </div>
+      </div>
+      <div class="flex flex-col gap-2 pt-2">
+        <button id="mjWinSave" type="button" class="w-full py-3 rounded-2xl bg-emerald-500 text-slate-950 font-black text-sm">احفظ الليلة في سجل رمضان 💾</button>
+        <div class="flex gap-2">
+          <button id="mjWinNew" type="button" class="flex-1 py-2.5 rounded-xl gold-btn font-black text-xs">سهرة جديدة 🔄</button>
+          <button id="mjWinClose" type="button" class="px-5 py-2.5 rounded-xl bg-slate-800 text-slate-200 font-black text-xs">إغلاق</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SMART OVERLAY: PAUSE (استراحة) -->
+  <div id="mjPauseOverlay" class="hidden fixed inset-0 z-[115] bg-slate-950/92 backdrop-blur-md flex items-center justify-center p-6 text-center">
+    <div class="space-y-5 stage-pop">
+      <div class="text-6xl">☕</div>
+      <div class="text-3xl sm:text-4xl font-black text-amber-300">استراحة المجلس</div>
+      <p class="text-sm text-slate-300 font-bold">خذوا نفسكم وجهّزوا الشاي والقهوة... نرجع بعد شوي!</p>
+      <button id="mjResumeBtn" type="button" class="px-8 py-3.5 rounded-2xl gold-btn font-black text-base hover:scale-105 transition">كمّل اللعب ▶️</button>
+    </div>
+  </div>
+
+<script>
+    // 👇 ضع رابط قاعدة بيانات Firebase Realtime Database هنا لتشتغل على عدة جوالات عن بُعد:
+    const FIREBASE_DB_URL = "https://albawaba-ramadan-default-rtdb.firebaseio.com";
+
+    const useFirebase = FIREBASE_DB_URL.trim().startsWith("https://");
+    const dbBase = FIREBASE_DB_URL.trim().replace(/\/+$/, "");
+    const bc = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("majlis_mp_v2") : null;
+
+    const TEAMS_META = [
+      { id: 0, name: "فريق الصقور", icon: "🦅", border: "border-emerald-400", bg: "bg-emerald-500/20", text: "text-emerald-300" },
+      { id: 1, name: "فريق العباقرة", icon: "⚡", border: "border-amber-400", bg: "bg-amber-500/20", text: "text-amber-300" },
+      { id: 2, name: "فريق الفرسان", icon: "🛡️", border: "border-sky-400", bg: "bg-sky-500/20", text: "text-sky-300" },
+      { id: 3, name: "فريق النجوم", icon: "🌟", border: "border-rose-400", bg: "bg-rose-500/20", text: "text-rose-300" },
+    ];
+
+    const GAMES_LIST = [
+      { id: "horoof", icon: "🟩", title: "حروف مع عزيز (84 سؤال)" },
+      { id: "fawazeer", icon: "🏮", title: "فوازير أبو عمر (70 فزورة)" },
+      { id: "seenjeem", icon: "📺", title: "سين جيم (8 فئات)" },
+      { id: "mkrk", icon: "👾", title: "مكرك (60 تحدي)" },
+      { id: "images", icon: "📸", title: "تحدي الصور (84 لغز)" },
+      { id: "flags", icon: "🏁", title: "أعلام وأمثال (36 تحدي)" },
+      { id: "lie", icon: "🕵️", title: "أخطر كذبة (24 سؤال)" },
+      { id: "thaqafa", icon: "📚", title: "مسارات الثقافة (50 سؤال)" },
+      { id: "kids", icon: "🌟", title: "تحدي الأبطال (20 سؤال)" },
+    ];
+
+    const POWERS_LIST = [
+      { id: "trap", icon: "🪤", title: "فخ (حفرة)" },
+      { id: "double", icon: "×2", title: "دبلها" },
+      { id: "shield", icon: "🛡️", title: "درع واقي" },
+      { id: "swap", icon: "🔁", title: "تبديل إجباري" },
+    ];
+
+    const QUESTION_BANK = {
+      seenjeem: [{"q": "في أي منطقة إدارية تقع مدينة صبيا؟", "a": "جازان"}, {"q": "ما العاصمة الرسمية لدولة تركيا؟", "a": "أنقرة"}, {"q": "ما العاصمة الرسمية لدولة أستراليا؟", "a": "كانبرا"}, {"q": "ما العاصمة الرسمية لدولة كندا؟", "a": "أوتاوا"}, {"q": "دولة وحيدة تملك 3 عواصم رسمية؟", "a": "جنوب أفريقيا"}, {"q": "ما العاصمة الرسمية لدولة البرازيل؟", "a": "برازيليا"}, {"q": "ما هي أولى القبلتين وثالث الحرمين؟", "a": "المسجد الأقصى"}, {"q": "كم عدد سور القرآن الكريم؟", "a": "114 سورة"}, {"q": "في أي عام هجري وقعت غزوة بدر الكبرى؟", "a": "2 هجري"}, {"q": "ما اسم أول مسجد بُني في الإسلام؟", "a": "مسجد قباء"}, {"q": "من الصحابي الملقب بذي النورين؟", "a": "عثمان بن عفان"}, {"q": "ما السورة التي تسمى عروس القرآن؟", "a": "سورة الرحمن"}, {"q": "في أي عام ميلادي وُحّدت المملكة العربية السعودية؟", "a": "1932م"}, {"q": "في أي عام تأسست الدولة السعودية الأولى (يوم التأسيس)؟", "a": "1727م"}, {"q": "أول موقع سعودي سُجّل في اليونسكو للتراث العالمي؟", "a": "الحِجر (مدائن صالح)"}, {"q": "ما هي أعلى قمة جبلية في المملكة؟", "a": "جبل السودة"}, {"q": "من الإمام الذي أسس الدولة السعودية الأولى في الدرعية؟", "a": "الإمام محمد بن سعود"}, {"q": "في أي عام بدأت الدولة السعودية الثانية؟", "a": "1824م"}, {"q": "كم دقيقة تستغرق مباراة كرة القدم الرسمية؟", "a": "90 دقيقة"}, {"q": "في أي دولة أُقيم كأس العالم 2022؟", "a": "قطر"}, {"q": "أول دولة عربية وصلت لنصف نهائي كأس العالم؟", "a": "المغرب (2022)"}, {"q": "كم مرة فازت البرازيل بكأس العالم حتى 2022؟", "a": "5 مرات"}, {"q": "كم عدد لاعبي كرة اليد داخل الملعب لكل فريق؟", "a": "7 لاعبين"}, {"q": "من هو الهداف التاريخي لكأس العالم؟", "a": "ميروسلاف كلوزه (16 هدفاً)"}, {"q": "كم قلباً يمتلك الأخطبوط؟", "a": "3 قلوب"}, {"q": "ما أقرب كوكب للشمس؟", "a": "عطارد"}, {"q": "ما الغاز الأكثر نسبة في الغلاف الجوي؟", "a": "النيتروجين (78%)"}, {"q": "ما أكبر كواكب المجموعة الشمسية؟", "a": "المشتري"}, {"q": "كم مرة يتقابل عقربا الساعة خلال 12 ساعة؟", "a": "11 مرة"}, {"q": "كم مرة يظهر الرقم 9 بين 1 و 100؟", "a": "20 مرة"}, {"q": "ما اللون الذي ينتج عند خلط الأزرق مع الأصفر؟", "a": "الأخضر"}, {"q": "كم عدد ألوان قوس قزح؟", "a": "7 ألوان"}, {"q": "أشهر منظمة ألعاب ورياضة إلكترونية سعودية عالمية؟", "a": "فالكونز (Team Falcons)"}, {"q": "ما لغة البرمجة الأشهر لبناء صفحات الويب؟", "a": "JavaScript"}, {"q": "ما هي اللعبة الأكثر مبيعاً في تاريخ ألعاب الفيديو؟", "a": "ماينكرافت (Minecraft)"}, {"q": "في أي عام أُطلق أول هاتف آيفون؟", "a": "2007م"}, {"q": "كم ميجابايت في الجيجابايت الواحد تقريباً؟", "a": "1024 ميجابايت"}, {"q": "ما اسم شركة صناعة بلايستيشن؟", "a": "سوني (Sony)"}, {"q": "ما اختصار CPU في الكمبيوتر؟", "a": "وحدة المعالجة المركزية"}, {"q": "في أي لعبة يوجد طور الباتل رويال الشهير في جزيرة ملونة وبناء؟", "a": "فورتنايت"}, {"q": "في أي عام تأسست شركة جوجل؟", "a": "1998م"}, {"q": "ما اسم أول حاسوب إلكتروني عملاق في التاريخ؟", "a": "ENIAC"}, {"q": "كم عدد ركعات صلاة التراويح في الحرم المكي غالباً؟", "a": "20 ركعة (مع الشفع والوتر 23)"}, {"q": "ما الليلة التي هي خير من ألف شهر؟", "a": "ليلة القدر"}, {"q": "في أي عام هجري فُرض صيام شهر رمضان؟", "a": "2 هجري"}, {"q": "ما الوجبة التي أوصى النبي ﷺ بتأخيرها في رمضان؟", "a": "السحور"}, {"q": "كم مرة ذُكر شهر رمضان في القرآن الكريم؟", "a": "مرة واحدة فقط"}, {"q": "في أي سورة ورد ذكر شهر رمضان؟", "a": "سورة البقرة"}],
+      horoof: [{"l": "أ", "alts": [{"q": "دولة عربية تقع بين تونس والمغرب", "a": "الجزائر"}, {"q": "حيوان بحري له 8 أذرع و3 قلوب", "a": "الأخطبوط"}, {"q": "أطول سورة في جزء عم", "a": "الأعلى"}], "q": "دولة عربية تقع بين تونس والمغرب", "a": "الجزائر"}, {"l": "ب", "alts": [{"q": "دولة عربية خليجية عاصمتها المنامة", "a": "البحرين"}, {"q": "أطول سورة في القرآن الكريم", "a": "البقرة"}, {"q": "مدينة سعودية تشتهر بـ البُرّ والعسل والغابات في الجنوب", "a": "الباحة"}], "q": "دولة عربية خليجية عاصمتها المنامة", "a": "البحرين"}, {"l": "ت", "alts": [{"q": "دولة عربية عاصمتها تونس الخضراء", "a": "تونس"}, {"q": "فاكهة صيفية صغيرة لونها بنفسجي أو أبيض حلوة المذاق", "a": "تين"}, {"q": "سورة تبدأ بـ «والتين والزيتون»", "a": "التين"}], "q": "دولة عربية عاصمتها تونس الخضراء", "a": "تونس"}, {"l": "ث", "alts": [{"q": "حيوان صحراوي ذكي يضرب به المثل في المكر", "a": "ثعلب"}, {"q": "العدد الذي يأتي بعد اثنين وقبل أربعة", "a": "ثلاثة"}, {"q": "ملابس يرتديها الرجل السعودي في المناسبات", "a": "ثوب"}], "q": "حيوان صحراوي ذكي يضرب به المثل في المكر", "a": "ثعلب"}, {"l": "ج", "alts": [{"q": "منطقة في جنوب غرب المملكة تقع فيها صبيا", "a": "جازان"}, {"q": "سفينة الصحراء الذي يصبر على العطش أياماً", "a": "جمل"}, {"q": "سلسلة جبال خضراء شهيرة في منطقة جازان", "a": "جبل فيفا"}], "q": "منطقة في جنوب غرب المملكة تقع فيها صبيا", "a": "جازان"}, {"l": "ح", "alts": [{"q": "حيوان سريع جداً يعيش في المزارع ويركب في السباقات", "a": "حصان"}, {"q": "الغار الذي كان يتعبد فيه النبي ﷺ قبل البعثة", "a": "حراء"}, {"q": "المدينة التي يوجد فيها المسجد الحرام", "a": "مكة المكرمة (الحرم)"}], "q": "حيوان سريع جداً يعيش في المزارع ويركب في السباقات", "a": "حصان"}, {"l": "خ", "alts": [{"q": "الصحابي الملقب بسيف الله المسلول", "a": "خالد بن الوليد"}, {"q": "منطقة سعودية تقع على الخليج العربي وتشتهر بالنخيل", "a": "الخبر"}, {"q": "أداة خشبية أو معدنية تستخدم في صنع الملابس قديماً", "a": "خيط"}], "q": "الصحابي الملقب بسيف الله المسلول", "a": "خالد بن الوليد"}, {"l": "د", "alts": [{"q": "المدينة التي انطلقت منها الدولة السعودية الأولى", "a": "الدرعية"}, {"q": "عملة دولة الإمارات العربية المتحدة", "a": "درهم"}, {"q": "كائن بحري ذكي جداً يُحب اللعب والقفز فوق الماء", "a": "دلفين"}], "q": "المدينة التي انطلقت منها الدولة السعودية الأولى", "a": "الدرعية"}, {"l": "ذ", "alts": [{"q": "معدن أصفر ثمين يُصنع منه الحُلي", "a": "ذهب"}, {"q": "حيوان مفترس يعيش في جماعات ويطلق عليه اسم القطيع", "a": "ذئب"}, {"q": "حشرة صغيرة مزعجة تطير في الصيف", "a": "ذباب"}], "q": "معدن أصفر ثمين يُصنع منه الحُلي", "a": "ذهب"}, {"l": "ر", "alts": [{"q": "عاصمة المملكة العربية السعودية", "a": "الرياض"}, {"q": "الشهر التاسع في التقويم الهجري وشهر الصيام", "a": "رمضان"}, {"q": "العملة الرسمية في المملكة العربية السعودية", "a": "ريال"}], "q": "عاصمة المملكة العربية السعودية", "a": "الرياض"}, {"l": "ز", "alts": [{"q": "أطول حيوان بري على وجه الأرض", "a": "زرافة"}, {"q": "مادة شفافة تُصنع منها النوافذ والأكواب", "a": "زجاج"}, {"q": "ثمرة خضراء أو سوداء تُعصر لاستخراج زيت صحي مبارك", "a": "زيتون"}], "q": "أطول حيوان بري على وجه الأرض", "a": "زرافة"}, {"l": "س", "alts": [{"q": "أعلى قمة جبلية في المملكة العربية السعودية", "a": "السودة"}, {"q": "دولة أوروبية مشهورة بالشوكولاتة والساعات وجبال الألب", "a": "سويسرا"}, {"q": "أداة تقيس بها الوقت وتعلقها على الجدار أو المعصم", "a": "ساعة"}], "q": "أعلى قمة جبلية في المملكة العربية السعودية", "a": "السودة"}, {"l": "ش", "alts": [{"q": "النجم الذي يضيء لنا النهار ويمنحنا الدفء", "a": "الشمس"}, {"q": "الشهر الهجري الذي يأتي مباشرة بعد رمضان ويبدأ بعيد الفطر", "a": "شوال"}, {"q": "طائر ضخم جارح لا يعيش إلا فوق الجبال العالية", "a": "شاهين"}], "q": "النجم الذي يضيء لنا النهار ويمنحنا الدفء", "a": "الشمس"}, {"l": "ص", "alts": [{"q": "المدينة التي في منطقة جازان وتشتهر بأهلها الكرام", "a": "صبيا"}, {"q": "الطائر الحر الذي يُستخدم في القنص وهو رمز فريق الصقور", "a": "صقر"}, {"q": "عملية الإمساك عن الطعام والشراب من الفجر إلى المغرب", "a": "صيام"}], "q": "المدينة التي في منطقة جازان وتشتهر بأهلها الكرام", "a": "صبيا"}, {"l": "ض", "alts": [{"q": "حيوان صحراوي صغير يحب الدفء ويلعب في البر", "a": "ضب"}, {"q": "الحيوان الذي ينتج مادة الصوت الليلي في البرك (نقيق)", "a": "ضفدع"}, {"q": "الوقت الذي يسبق الظهر وتُصلى فيه صلاة التطوع", "a": "ضحى"}], "q": "حيوان صحراوي صغير يحب الدفء ويلعب في البر", "a": "ضب"}, {"l": "ط", "alts": [{"q": "مدينة سعودية باردة تلقب بـ عروس المصايف", "a": "الطائف"}, {"q": "وسيلة نقل تطير في السماء وتربط بين الدول", "a": "طائرة"}, {"q": "شخص مهمته علاج المرضى وفحصهم في المستشفى", "a": "طبيب"}], "q": "مدينة سعودية باردة تلقب بـ عروس المصايف", "a": "الطائف"}, {"l": "ظ", "alts": [{"q": "يختفي عند غياب الشمس ويتبعك عند وجود الضوء", "a": "ظل"}, {"q": "الجزء الصلب في نهاية الأصابع", "a": "ظفر"}, {"q": "ورقة تُوضع داخلها الرسالة قبل إرسالها بالبريد", "a": "ظرف"}], "q": "يختفي عند غياب الشمس ويتبعك عند وجود الضوء", "a": "ظل"}, {"l": "ع", "alts": [{"q": "محافظة سعودية سياحية شهيرة بمدائن صالح (الحِجر)", "a": "العلا"}, {"q": "أثمن وأطهر حاسة يستخدمها الإنسان للقراءة والرؤية", "a": "عين"}, {"q": "شيء حلو المذاق تصنعه النحلة من رحيق الأزهار", "a": "عسل"}], "q": "محافظة سعودية سياحية شهيرة بمدائن صالح (الحِجر)", "a": "العلا"}, {"l": "غ", "alts": [{"q": "حيوان سريع ورشيق معروف بجمال عينيه في الصحراء", "a": "غزال"}, {"q": "مجموعات من الأشجار الكثيفة يعيش فيها كثير من الحيوانات", "a": "غابة"}, {"q": "ما يتجمع في السماء قبل نزول المطر", "a": "غيم"}], "q": "حيوان سريع ورشيق معروف بجمال عينيه في الصحراء", "a": "غزال"}, {"l": "ف", "alts": [{"q": "أضخم حيوان بري على وجه الأرض", "a": "فيل"}, {"q": "دولة أوروبية مشهورة ببرج إيفل وعاصمتها باريس", "a": "فرنسا"}, {"q": "سورة في القرآن الكريم تبدأ بـ (قل أعوذ برب الفلق)", "a": "الفلق"}], "q": "أضخم حيوان بري على وجه الأرض", "a": "فيل"}, {"l": "ق", "alts": [{"q": "أول مسجد بُني في الإسلام", "a": "قباء"}, {"q": "المشروب العربي الأصيل الذي يُقدّم في المجلس مع التمر", "a": "قهوة"}, {"q": "الجرم السماوي الذي يدور حول الأرض ويضيء الليل", "a": "قمر"}], "q": "أول مسجد بُني في الإسلام", "a": "قباء"}, {"l": "ك", "alts": [{"q": "أطهر بناء على وجه الأرض ويتجه إليه المسلمون في صلاتهم", "a": "الكعبة"}, {"q": "أهم رياضة جماعية في العالم تلعب بـ 11 لاعباً", "a": "كرة القدم"}, {"q": "دولة عربية خليجية عاصمتها الكويت", "a": "الكويت"}], "q": "أطهر بناء على وجه الأرض ويتجه إليه المسلمون في صلاتهم", "a": "الكعبة"}, {"l": "ل", "alts": [{"q": "مشروب أبيض مغذٍ يؤخذ من الأبقار والإبل", "a": "لبن"}, {"q": "فاكهة صفراء حامضة تُضاف للشاي والأكلات", "a": "ليمون"}, {"q": "دولة عربية تقع على البحر المتوسط وعاصمتها بيروت", "a": "لبنان"}], "q": "مشروب أبيض مغذٍ يؤخذ من الأبقار والإبل", "a": "لبن"}, {"l": "م", "alts": [{"q": "دولة عربية تقع فيها أهرامات الجيزة ونهر النيل", "a": "مصر"}, {"q": "الشيء الذي تشربه حين تعطش ولا لون ولا طعم له", "a": "ماء"}, {"q": "مدينة سعودية غنية بالآثار والتاريخ وتضم المسجد النبوي", "a": "المدينة المنورة"}], "q": "دولة عربية تقع فيها أهرامات الجيزة ونهر النيل", "a": "مصر"}, {"l": "ن", "alts": [{"q": "أطول نهر في العالم (يمر بمصر والسودان)", "a": "النيل"}, {"q": "شجرة مباركة تعطي التمر وتُزيّن أراضي المملكة", "a": "نخلة"}, {"q": "حشرة صغيرة ذكية ومنظمة تبني بيوتها تحت الأرض وتجمع الطعام", "a": "نملة"}], "q": "أطول نهر في العالم (يمر بمصر والسودان)", "a": "النيل"}, {"l": "هـ", "alts": [{"q": "من عجائب الدنيا القديمة في مصر وله شكل مثلث", "a": "هرم"}, {"q": "جهاز إلكتروني تحمله في جيبك وتتصل به وترسل رسائل", "a": "هاتف"}, {"q": "أحد الطيور الجميلة التي ورد ذكرها في قصة نبي الله سليمان", "a": "هدهد"}], "q": "من عجائب الدنيا القديمة في مصر وله شكل مثلث", "a": "هرم"}, {"l": "و", "alts": [{"q": "الشيء الذي تعطيه الناس في المناسبات وله رائحة طيبة", "a": "ورد"}, {"q": "مجرى ماء ينخفض بين جبلين ويخضر بعد المطر", "a": "وادي"}, {"q": "المكان الذي ينتمي إليه الإنسان ويحبه ويدافع عنه", "a": "وطن"}], "q": "الشيء الذي تعطيه الناس في المناسبات وله رائحة طيبة", "a": "ورد"}, {"l": "ي", "alts": [{"q": "دولة آسيوية متقدمة عاصمتها طوكيو", "a": "اليابان"}, {"q": "الجزء الذي تمسك به القلم وتصافح به الناس", "a": "يد"}, {"q": "دولة عربية تقع جنوب المملكة العربية السعودية", "a": "اليمن"}], "q": "دولة آسيوية متقدمة عاصمتها طوكيو", "a": "اليابان"}],
+      mkrk: [{"q": "⚡ برق: عدد 3 دول عربية تبدأ بحرف الميم في 5 ثوانٍ!", "a": "مصر، المغرب، موريتانيا"}, {"q": "⚡ برق: عدد 3 أندية سعودية في الدوري في 5 ثوانٍ!", "a": "الهلال، النصر، الاتحاد، الأهلي، الشباب..."}, {"q": "⚡ برق: عدد 3 ألوان موجودة في إشارة المرور!", "a": "الأحمر، الأصفر، الأخضر"}, {"q": "⚡ برق: عدد 3 عواصم خليجية في 5 ثوانٍ!", "a": "الرياض، الدوحة، الكويت، أبوظبي، المنامة، مسقط"}, {"q": "⚡ برق: عدد 3 أكلات شعبية رمضانية في السعودية!", "a": "سمبوسة، لقيمات، شوربة شوفان، جريش، مرقوق..."}, {"q": "🔁 مقلوبة: اقرأ الكلمة بالعكس — (ناضمر)", "a": "رمضان"}, {"q": "🔁 مقلوبة: اقرأ الكلمة بالعكس — (ةيبرعلا)", "a": "العربية"}, {"q": "🔁 مقلوبة: اقرأ الكلمة بالعكس — (زنوكلاف)", "a": "فالكونز"}, {"q": "🔁 مقلوبة: اقرأ الكلمة بالعكس — (ةقباستم)", "a": "متسابقة"}, {"q": "🔁 مقلوبة: اقرأ الكلمة بالعكس — (زئافلا)", "a": "الفائز"}, {"q": "🔢 حساب سريع: 12 × 12 − 44 = ؟", "a": "100"}, {"q": "🔢 حساب سريع: 25 × 8 ÷ 4 = ؟", "a": "50"}, {"q": "🔢 حساب سريع: 150 − 37 + 17 = ؟", "a": "130"}, {"q": "🔢 حساب سريع: 9 × 9 + 19 = ؟", "a": "100"}, {"q": "🔢 حساب سريع: نصف الـ 90 + ربع الـ 100 = ؟", "a": "70"}, {"q": "🔢 حساب سريع: 7 × 8 − 6 = ؟", "a": "50"}, {"q": "🔤 فك الشفرة: ما المدينة المخفية في حروف (ي - ص - ا - ب)؟", "a": "صبيا"}, {"q": "🔤 فك الشفرة: ما المدينة المخفية في حروف (ا - ر - ل - ي - ا - ض)؟", "a": "الرياض"}, {"q": "🔤 فك الشفرة: ما الدولة المخفية في حروف (ن - ا - ب - ا - ي - ل - ا)؟", "a": "اليابان"}, {"q": "🔤 فك الشفرة: ما اسم اللعبة في حروف (ا - ف - ي - ف)؟", "a": "فيفا"}, {"q": "🔤 فك الشفرة: ما اسم الشهر في حروف (ل - ا - و - ش)؟", "a": "شوال"}, {"q": "🤫 صامت: مثّل (تغيير كفر السيارة) بدون ولا كلمة لـ 15 ثانية!", "a": "يحكم المذيع!"}, {"q": "🤫 صامت: مثّل (أول يوم مدرسة) بدون ولا كلمة!", "a": "يحكم المذيع!"}, {"q": "🤫 صامت: مثّل (أكل سمبوسة حارة توها طالعة من الزيت)!", "a": "يحكم المذيع!"}, {"q": "🤫 صامت: مثّل (لاعب جاب هدف في الدقيقة 90)!", "a": "يحكم المذيع!"}, {"q": "🤫 صامت: مثّل (تحاول تصحي أخوك لصلاة الفجر)!", "a": "يحكم المذيع!"}, {"q": "⚡ ممنوع لا أو إيه: اسأل خصمك 3 أسئلة سريعة وإذا قال (إيه) أو (لا) يخسر!", "a": "تحدي المذيع المباشر"}, {"q": "🎵 كمّل المثل: القرد في عين أمه...", "a": "غزال"}, {"q": "🎵 كمّل الجملة: أسرع حيوان على وجه الأرض؟", "a": "الفهد (الشيتا)"}, {"q": "🧠 بدون تردد: اسم دولة بدون حرف الألف؟", "a": "تونس / مصر / قطر / هند / يمن..."}, {"q": "🧠 بدون تردد: هات 3 أسماء طعام أو شراب بدون ولا نقطة!", "a": "عسل، لحم، سمك، ماء، هيل"}, {"q": "⚡ برق: اذكر 3 حيوانات تعيش في الصحراء!", "a": "جمل، ضب، عقرب، ثعلب، غزال..."}, {"q": "⚡ برق: اذكر 3 أنبياء أولي العزم!", "a": "نوح، إبراهيم، موسى، عيسى، محمد ﷺ"}, {"q": "⚡ برق: اذكر 3 تطبيقات في جوالك تبدأ بحرف التاء أو الياء!", "a": "تيك توك، تلجرام، تويتر/إكس، يوتيوب..."}, {"q": "⚡ برق: اذكر 3 مدن أوروبية!", "a": "لندن، باريس، مدريد، روما، برلين..."}, {"q": "🎯 دقيقة تركيز: عد من 20 إلى 1 بالعكس بأسرع وقت بدون خطأ!", "a": "تقييم المذيع المباشر"}, {"q": "🎯 تحدي الحروف: هات جملة مفيدة من 4 كلمات كلها تبدأ بحرف (س)!", "a": "مثال: سامي سافر صباح السبت"}, {"q": "🎯 تحدي الحروف: هات جملة من 4 كلمات كلها تبدأ بحرف (م)!", "a": "مثال: محمد مشى مع مازن"}, {"q": "🔢 لغز أرقام: معك 100 ريال، شريت غرض بـ 37 ريال، كم يرجع لك؟", "a": "63 ريال"}, {"q": "🔢 لغز أرقام: كم ربع في الـ 3؟", "a": "12 ربع"}, {"q": "⚡ برق: سمّ 3 أشياء تأخذها معك إذا سافرت بالسيارة!", "a": "شاحن، مويه، نظارة، بطاقة..."}, {"q": "🧠 بدون تردد: اسم 3 ألوان بدون نقاط!", "a": "أحمر، أصفر، أسود، رمادي"}, {"q": "🧠 بدون تردد: اسم 3 مدن سعودية في المنطقة الجنوبية!", "a": "صبيا، جازان، أبها، خميس مشيط، نجران، الباحة"}, {"q": "🔁 مقلوبة: اقرأ الكلمة بالعكس — (مويلا)", "a": "اليوم"}, {"q": "⚡ برق: اذكر 3 حركات رياضية يسويها اللاعب في التسخين!", "a": "جري خفيف، قفز، إطالة، ضغط..."}, {"q": "⚡ برق: عدد 3 شهور هجرية تبدأ بحرف الراء أو الميم في 5 ثوانٍ!", "a": "رمضان، رجب، ربيع الأول، محرم"}, {"q": "🔢 حساب سريع: نصف الـ 120 + ربع الـ 80 = ؟", "a": "80"}, {"q": "🔤 فك الشفرة: ما الدولة المخفية في حروف (م - ص - ر)؟", "a": "مصر"}, {"q": "🤫 صامت: مثّل (شخص يفتح علبة فيمتو قبل الأذان بدقيقة)!", "a": "يحكم المذيع!"}, {"q": "🎯 تحدي الحروف: هات جملة مفيدة من 4 كلمات كلها تبدأ بحرف (ب)!", "a": "مثال: بدر بنى بيته بعيداً"}, {"q": "⚡ برق: عدد 3 حيوانات بحرية في 5 ثوانٍ!", "a": "حوت، دلفين، قرش، أخطبوط، سلحفاة..."}, {"q": "⚡ برق: عدد 3 أشياء لونها أخضر في المجلس أو البيت!", "a": "نبات، كوب، مخدة، شاي، علم..."}, {"q": "🔢 حساب سريع: 18 × 2 + 14 = ؟", "a": "50"}, {"q": "🔢 حساب سريع: 1000 − 250 − 150 = ؟", "a": "600"}, {"q": "🔁 مقلوبة: اقرأ الكلمة بالعكس — (ةيدوعسلا)", "a": "السعودية"}, {"q": "🔁 مقلوبة: اقرأ الكلمة بالعكس — (حاجنلا)", "a": "النجاح"}, {"q": "🔤 فك الشفرة: ما الاسم المخفي في حروف (م - ح - د - م)؟", "a": "محمد"}, {"q": "🤫 صامت: مثّل (شخص يبحث عن شاحن جواله وبطاريته 1%)!", "a": "يحكم المذيع!"}, {"q": "🎯 تحدي الحروف: هات 3 أسماء مدن أو دول تبدأ بحرف (ق)!", "a": "قطر، القاهرة، القدس، قبرص..."}, {"q": "🧠 بدون تردد: هات اسم شهر هجري فيه حرف النون!", "a": "رمضان، شعبان"}],
+      fawazeer: [{"q": "ما هو الشيء الذي كلما أخذت منه كبر؟", "a": "الحفرة", "h": "تلقاها في الأرض"}, {"q": "ما هو الشيء الذي له أسنان ولا يعض؟", "a": "المشط", "h": "تستخدمه لشعرك"}, {"q": "يمشي بلا أرجل ويبكي بلا عيون؟", "a": "السحاب", "h": "فوق في السماء"}, {"q": "يكتب ولا يقرأ؟", "a": "القلم", "h": "موجود في مقلمتك"}, {"q": "له عين واحدة ولا يرى؟", "a": "الإبرة", "h": "تستخدم للخياطة"}, {"q": "أخضر في الأرض، أسود في السوق، أحمر في البيت؟", "a": "الشاي", "h": "مشروب دافئ يومي"}, {"q": "تراه في الليل ثلاث مرات وفي النهار مرة واحدة؟", "a": "حرف اللام", "h": "ركز في الحروف"}, {"q": "ما الشيء الذي يتكلم كل لغات العالم؟", "a": "الصدى", "h": "تسمعه في الجبال"}, {"q": "كلما طال قصر؟", "a": "العمر", "h": "يمشي بالسنين"}, {"q": "يسمع بلا أذن ويتكلم بلا لسان؟", "a": "الهاتف", "h": "في جيبك الآن"}, {"q": "يدخل الماء ولا يبتل؟", "a": "الضوء / الظل", "h": "ما يمسك فيه المويه"}, {"q": "لا يمشي إلا بالضرب؟", "a": "المسمار", "h": "يحتاج شاكوش"}, {"q": "ينبض بلا قلب؟", "a": "الساعة", "h": "تقول تك تك"}, {"q": "إذا أطعمته عاش وإذا سقيته مات؟", "a": "النار", "h": "تطفيها بالماء"}, {"q": "حامل ومحمول، نصفه ناشف ونصفه مبلول؟", "a": "السفينة", "h": "تمشي في البحر"}, {"q": "ما الشيء الذي تقطعه فيبكيك هو؟", "a": "البصل", "h": "موجود في كل مطبخ"}, {"q": "يقرصك ولا تراه؟", "a": "الجوع", "h": "تحس فيه آخر العصر في رمضان"}, {"q": "له رقبة بلا رأس؟", "a": "الزجاجة", "h": "فيها مويه أو عصير"}, {"q": "ما الشيء الذي ينام وهو لابس حذاءه؟", "a": "الحصان", "h": "حدوته في رجليه"}, {"q": "شيء في السماء وإذا أضفت له حرفاً صار في الأرض؟", "a": "نجم (منجم)", "h": "زد حرف الميم في الأول"}, {"q": "ما الشيء الذي إذا وضعته في الثلاجة لا يبرد؟", "a": "الفلفل الحار", "h": "دائماً حار"}, {"q": "له أوراق وليس بنبات، وله جلد وليس بحيوان؟", "a": "الكتاب", "h": "تقراه وتتعلم منه"}, {"q": "يمشي أمامك ولا تراه؟", "a": "الهواء / المستقبل", "h": "تتنفسه دائماً"}, {"q": "أبو محمد عنده 4 أولاد: شمال، جنوب، شرق، فما اسم الرابع؟", "a": "محمد", "h": "ارجع لأول السؤال"}, {"q": "قطار كهربائي يمشي شمال، وين يروح الدخان؟", "a": "القطار الكهربائي ما له دخان!", "h": "ركز في نوع القطار"}, {"q": "ما الشيء الذي يملك مفاتيح كثيرة ولا يفتح أي باب؟", "a": "البيانو / الكيبورد", "h": "تضغط عليها بأصابعك"}, {"q": "شيء له أربع أرجل ومع ذلك لا يستطيع المشي؟", "a": "الكرسي / الطاولة", "h": "موجود في كل غرفة"}, {"q": "ما البيت الذي ليس فيه أبواب ولا نوافذ؟", "a": "بيت الشعر", "h": "يقوله الشعراء"}, {"q": "أخت خالك وليست خالتك، فمن هي؟", "a": "أمك", "h": "أقرب الناس لك"}, {"q": "ما الشيء الذي ترميه إذا احتجت إليه؟", "a": "شبكة الصيد / المرساة", "h": "في البحر"}, {"q": "ما الذي يتحرك دائماً ولكنه لا يغادر مكانه؟", "a": "الساعة / المروحة", "h": "تلف في مكانها"}, {"q": "شيء تملكه أنت ولكن يستخدمه الآخرون أكثر منك؟", "a": "اسمك", "h": "ينادونك فيه"}, {"q": "أكلت فلفل فتفلفل فمي.. كم حرف (فاء) في كلمة (ذلك)؟", "a": "صفر! لا توجد أي فاء في كلمة (ذلك)", "h": "اقرأ آخر كلمة فقط"}, {"q": "ما الشيء الذي يصعد ولا ينزل أبداً؟", "a": "عمر الإنسان", "h": "يزيد كل سنة"}, {"q": "كم شهراً في السنة يحتوي على 28 يوماً؟", "a": "جميع الشهور الـ 12!", "h": "كل شهر فيه يوم 28"}, {"q": "ما الشيء الذي له إبهام وأربع أصابع لكنه ليس حياً؟", "a": "القفاز", "h": "تلبسه في يدك"}, {"q": "إذا دخلت غرفة مظلمة ومعك عود كبريت واحد، وهناك شمعة ومصباح كيروسين ومدفأة، ماذا تشعل أولاً؟", "a": "عود الكبريت!", "h": "فكر بأول خطوة"}, {"q": "ما هي الكلمة التي ينطقها الجميع (غلط)؟", "a": "كلمة (غلط) نفسها!", "h": "خذها حرفياً"}, {"q": "رجل خرج تحت المطر بدون مظلة ولم يتبلل شعره، لماذا؟", "a": "لأنه أصلع!", "h": "ما عنده شعر"}, {"q": "شيء إذا كسرته لا يُصلح وإذا أكلته يُشبعك؟", "a": "البيضة", "h": "تطلع في الفطور"}, {"q": "ما الذي يجري حول الحديقة دون أن يتحرك؟", "a": "السور", "h": "يحيط بها من برا"}, {"q": "ما الشيء الذي ينكسر بمجرد أن تنطق اسمه؟", "a": "الصمت / الهدوء", "h": "أول ما تتكلم يختفي"}, {"q": "ما هي الكلمة التي إذا قرأتها من اليمين إلى اليسار أو العكس تبقى نفسها؟", "a": "توت / خوخ / ليبيا / كعك", "h": "مثل فاكهة صغيرة"}, {"q": "أين يقع البحر الذي لا يوجد به ماء؟", "a": "على الخريطة", "h": "شيء مرسوم"}, {"q": "ما الذي له قلب لكنه لا ينبض ولا يعيش؟", "a": "الخس / التفاح / الكوسة", "h": "داخل الخضار"}, {"q": "ما الشيء الذي تراه دائماً لكنك لا تستطيع لمسه بيدك؟", "a": "السماء / الظل / الحلم", "h": "فوقك أو في نومك"}, {"q": "كم بيضة يضع الديك في السنة؟", "a": "صفر (الديك لا يبيض!)", "h": "فكر شوية"}, {"q": "شيء طويل حين يكون صغيراً، وقصير حين يكبر؟", "a": "الشمعة", "h": "تذوب مع الوقت"}, {"q": "إذا ألقيت حجراً أبيض في البحر الأحمر، ماذا يصبح؟", "a": "مبلولاً!", "h": "لا تفكر باللون"}, {"q": "هو ابن أمك وأبيك، وليس بأخيك ولا بأختك، فمن هو؟", "a": "أنت نفسك!", "h": "فكر في نفسك"}, {"q": "ما الذي يجري ولا يستطيع المشي؟", "a": "الماء / النهر", "h": "تراه في الوديان"}, {"q": "ما الذي يحيط بالغرفة من كل جهة ولا يتحرك من مكانه؟", "a": "الجدار", "h": "في كل بيت"}, {"q": "ما الشيء الذي له رأس معدني ولا يملك عيناً أو فماً؟", "a": "الدبوس / المسمار", "h": "صغير وحاد"}, {"q": "ما الشيء الذي كلما كثر زاد الظلام حولك؟", "a": "السواد / الغيوم الكثيفة", "h": "عكس النور"}, {"q": "ما الكلمة العربية التي تتكون من حرف واحد عند نطقها فقط وتسمى أم الحروف؟", "a": "حرف الواو (للعطف)", "h": "تربط بين كلمتين"}, {"q": "أكلتُ فستقاً وأنا صائم! كم تمرة أكلت؟", "a": "صفر (أنت صائم!)", "h": "فكر في حالة الشخص"}, {"q": "ما هو الشيء الذي يغلب الأسد ويوقف الفيل دون أن يُرى؟", "a": "النوم / الجوع", "h": "يحتاجه كل كائن حي"}, {"q": "ما هو البيت الذي يسكنه الناس لكنهم لا يستطيعون فتح نوافذه؟", "a": "البيت الذي في القصيدة (بيت الشعر)", "h": "ليس من حجر"}, {"q": "ما الذي يتنفس دون رئتين، ويموت إذا لم يجد الماء؟", "a": "السمك", "h": "يعيش في البحر"}, {"q": "ما الشيء الذي يراك كل يوم ولا يغمض عينه أبداً؟", "a": "صورة الشخص في الإطار / المرآة", "h": "معلقة على الجدار"}, {"q": "ما الشيء الذي يتبعك دائماً في النهار ويختفي في الليل؟", "a": "ظلك", "h": "لا يفارقك في الشمس"}, {"q": "ما هو الشيء الذي يكتب ولا يتكلم؟", "a": "القلم / الكيبورد", "h": "وسيلة كتابة"}, {"q": "كم يكون عمر الشخص الذي وُلد قبل عشرين سنة من اليوم؟", "a": "20 سنة", "h": "سؤال مباشر لا تستعجل!"}, {"q": "ما الذي يرفعك فوق ولا يتحرك من مكانه؟", "a": "السلم / الدرج", "h": "تصعد عليه للثاني"}, {"q": "شيء تفتح به ولا تقدر تلبسه رغم أن له أسنان؟", "a": "المفتاح", "h": "في جيبك مع السيارة والبيت"}, {"q": "ما الذي يقطع الهواء ولا يُرى بالعين؟", "a": "الصوت / الرصاصة", "h": "تسمعه بأذنك"}, {"q": "ما الشيء الذي يدخل البيت من النافذة دون أن يكسر الزجاج؟", "a": "الضوء / نور الشمس", "h": "أو أسهل: ما الشيء الذي ينام ويصحو بعين واحدة؟"}, {"q": "ما الذي تشتريه بالمال ولا تأكله وتلبسه وتحتاج تغييره كل سنة؟", "a": "التقويم", "h": "يعرض الأيام والشهور"}, {"q": "لماذا لا تستطيع أن ترى أذنك بدون مرآة؟", "a": "لأنها على جانب رأسك!", "h": "بديهية جداً"}, {"q": "ما الشيء الذي يقول (تك تك) طوال اليوم ولا يتعب ولا يمشي؟", "a": "الساعة", "h": "تخبرك بالوقت"}],
+      images: [{"wiki": "Mada%27in_Salih", "q": "ما اسم هذا الموقع السعودي التاريخي المسجل في اليونسكو؟", "a": "الحِجر (مدائن صالح) — العلا"}, {"wiki": "Kingdom_Centre", "q": "في أي مدينة سعودية يقع هذا البرج الشهير؟", "a": "الرياض (برج المملكة)"}, {"wiki": "Burj_Khalifa", "q": "ما اسم أطول برج في العالم وكم ارتفاعه تقريباً؟", "a": "برج خليفة (828 متراً) — دبي"}, {"wiki": "Great_Pyramid_of_Giza", "q": "أي من عجائب الدنيا القديمة تظهر في هذه الصورة؟", "a": "هرم خوفو (أهرامات الجيزة — مصر)"}, {"wiki": "Eiffel_Tower", "q": "في أي عاصمة أوروبية يقع هذا المعلم الشهير؟", "a": "باريس — فرنسا (برج إيفل)"}, {"wiki": "Colosseum", "q": "ما اسم هذا المدرج الأثري وفي أي دولة يقع؟", "a": "الكولوسيوم — روما (إيطاليا)"}, {"wiki": "Taj_Mahal", "q": "في أي مدينة ودولة يقع هذا القصر الأبيض الشهير؟", "a": "تاج محل — أغرا (الهند)"}, {"wiki": "Petra", "q": "ما اسم هذه المدينة الوردية المنحوتة في الصخر؟", "a": "البتراء — الأردن"}, {"wiki": "Big_Ben", "q": "ما الاسم الشائع لبرج الساعة الشهير في لندن؟", "a": "بيغ بن (برج إليزابيث)"}, {"wiki": "Statue_of_Liberty", "q": "أي دولة أهدت هذا التمثال إلى الولايات المتحدة الأمريكية؟", "a": "فرنسا (تمثال الحرية)"}, {"wiki": "Mount_Fuji", "q": "ما اسم هذا الجبل البركاني الشهير وفي أي دولة يقع؟", "a": "جبل فوجي — اليابان"}, {"wiki": "Al-Masjid_an-Nabawi", "q": "ما اسم هذا المسجد المبارك؟", "a": "المسجد النبوي الشريف — المدينة المنورة"}, {"wiki": "Kaaba", "q": "أين يقع هذا المعلم الأطهر في العالم؟", "a": "الكعبة المشرفة — المسجد الحرام بمكة"}, {"wiki": "Dome_of_the_Rock", "q": "ما اسم هذه القبة الذهبية وفي أي مدينة تقع؟", "a": "قبة الصخرة — القدس الشريف"}, {"wiki": "Al-Ula", "q": "ما اسم هذه المحافظة السياحية السعودية الساحرة؟", "a": "العلا"}, {"wiki": "Diriyah", "q": "ما أهمية هذه المنطقة التاريخية في تاريخ المملكة؟", "a": "الدرعية — مهد الدولة السعودية الأولى"}, {"wiki": "Sydney_Opera_House", "q": "ما اسم هذا المبنى الشراعي وفي أي دولة يقع؟", "a": "دار أوبرا سيدني — أستراليا"}, {"wiki": "Leaning_Tower_of_Pisa", "q": "ما سبب شهرة هذا البرج في إيطاليا؟", "a": "برج بيزا المائل"}, {"wiki": "Great_Wall_of_China", "q": "ما اسم هذا البناء الدفاعي الأطول في تاريخ البشرية؟", "a": "سور الصين العظيم"}, {"wiki": "Christ_the_Redeemer_(statue)", "q": "في أي مدينة ودولة يقع هذا التمثال الشهير؟", "a": "ريو دي جانيرو — البرازيل"}, {"wiki": "Sheikh_Zayed_Grand_Mosque", "q": "في أي عاصمة خليجية يقع هذا المسجد الأبيض الضخم؟", "a": "أبوظبي — جامع الشيخ زايد الكبير"}, {"wiki": "Sagrada_Fam%C3%ADlia", "q": "في أي مدينة إسبانية يقع هذا المعلم المعماري الفريد؟", "a": "برشلونة — إسبانيا"}, {"wiki": "Hagia_Sophia", "q": "في أي مدينة تقع آيا صوفيا؟", "a": "إسطنبول — تركيا"}, {"wiki": "Machu_Picchu", "q": "ما اسم هذه المدينة القديمة فوق قمم الجبال وفي أي دولة؟", "a": "ماتشو بيتشو — بيرو"}],
+      flags: [{"flag": "sa", "q": "علم دولة عربية خليجية (وطننا الغالي)؟", "a": "المملكة العربية السعودية"}, {"flag": "ae", "q": "علم دولة عربية خليجية؟", "a": "الإمارات العربية المتحدة"}, {"flag": "kw", "q": "علم دولة عربية خليجية؟", "a": "دولة الكويت"}, {"flag": "qa", "q": "علم دولة عربية خليجية؟", "a": "دولة قطر"}, {"flag": "bh", "q": "علم دولة عربية خليجية؟", "a": "مملكة البحرين"}, {"flag": "om", "q": "علم دولة عربية خليجية؟", "a": "سلطنة عمان"}, {"flag": "eg", "q": "علم دولة عربية في شمال أفريقيا؟", "a": "جمهورية مصر العربية"}, {"flag": "jo", "q": "علم دولة عربية في بلاد الشام؟", "a": "المملكة الأردنية الهاشمية"}, {"flag": "ma", "q": "علم دولة عربية في المغرب العربي؟", "a": "المملكة المغربية"}, {"flag": "dz", "q": "علم أكبر دولة عربية مساحةً؟", "a": "الجزائر"}, {"flag": "tn", "q": "علم دولة عربية في شمال أفريقيا؟", "a": "تونس"}, {"flag": "iq", "q": "علم دولة عربية في بلاد الرافدين؟", "a": "العراق"}, {"flag": "tr", "q": "علم دولة بين آسيا وأوروبا؟", "a": "تركيا"}, {"flag": "jp", "q": "علم دولة آسيوية تُعرف ببلاد الشمس المشرقة؟", "a": "اليابان"}, {"flag": "br", "q": "علم دولة من أمريكا الجنوبية (5 ألقاب مونديال)؟", "a": "البرازيل"}, {"flag": "ar", "q": "علم دولة من أمريكا الجنوبية (بطل مونديال 2022)؟", "a": "الأرجنتين"}, {"flag": "de", "q": "علم دولة أوروبية صناعية شهيرة؟", "a": "ألمانيا"}, {"flag": "es", "q": "علم دولة أوروبية (شبه الجزيرة الإيبيرية)؟", "a": "إسبانيا"}, {"flag": "it", "q": "علم دولة أوروبية مشهورة بالبيتزا وروما؟", "a": "إيطاليا"}, {"flag": "gb", "q": "علم دولة أوروبية عاصمتها لندن؟", "a": "المملكة المتحدة (بريطانيا)"}, {"q": "كمّل المثل: من طول الغيبات...", "a": "جاب الغنايم"}, {"q": "كمّل المثل: الصديق وقت...", "a": "الضيق"}, {"q": "كمّل المثل: الطيور على أشكالها...", "a": "تقع"}, {"q": "كمّل المثل: اللي ما يعرف الصقر...", "a": "يشويه"}, {"q": "كمّل المثل: الباب اللي يجيك منه الريح...", "a": "سده واستريح"}, {"q": "كمّل المثل: مد رجولك على قد...", "a": "لحافك"}, {"q": "كمّل المثل: من حفر حفرة لأخيه...", "a": "وقع فيها"}, {"q": "كمّل المثل: العجلة من الشيطان والتأني من...", "a": "الرحمن"}, {"q": "كمّل المثل: اسأل مجرب ولا تسأل...", "a": "طبيب"}, {"q": "كمّل المثل: في التأني السلامة وفي العجلة...", "a": "الندامة"}, {"q": "كمّل المثل: رب أخ لك لم تلده...", "a": "أمك"}, {"q": "كمّل المثل: القرد في عين أمه...", "a": "غزال"}, {"q": "كمّل المثل: إذا فات الفوت ما ينفع...", "a": "الصوت"}, {"q": "كمّل المثل: حبل الكذب...", "a": "قصير"}, {"q": "كمّل المثل: كل تأخيرة فيها...", "a": "خيرة"}, {"q": "كمّل المثل: لسانك حصانك إن صنته صانك وإن هنته...", "a": "هانك"}],
+      lie: [{"q": "كم قلباً يمتلك الأخطبوط؟ (اخترعوا كذبة تقنع الفريق الثاني!)", "a": "الحقيقة: 3 قلوب"}, {"q": "ما هو الحيوان الذي لا يقفز أبداً؟ (اخترعوا كذبة مقنعة!)", "a": "الحقيقة: الفيل"}, {"q": "ما هي الدولة التي تقع فيها أكثر عدد أهرامات في العالم؟", "a": "الحقيقة: السودان (وليس مصر!)"}, {"q": "ما هي أقصر حرب مسجلة في التاريخ وكم دامت؟", "a": "الحقيقة: بين بريطانيا وزنجبار (38 دقيقة فقط)"}, {"q": "ما هو لون جلد الدب القطبي تحت الفرو الأبيض؟ (اخترعوا كذبة تقنع الفريق الثاني!)", "a": "الحقيقة: أسود!"}, {"q": "ما هي أكثر دولة تحتوي على جزر في العالم؟", "a": "الحقيقة: السويد (أكثر من 267 ألف جزيرة)"}, {"q": "ما هو اليوم الأطول في السنة على كوكب الزهرة؟", "a": "الحقيقة: اليوم أطول من السنة على الزهرة!"}, {"q": "كم عظمة في جسم الإنسان البالغ؟", "a": "الحقيقة: 206 عظمات"}, {"q": "ما هو الفاكهة التي تحتوي على أكثر عدد من البذور على سطحها الخارجي؟", "a": "الحقيقة: الفراولة (حوالي 200 بذرة)"}, {"q": "كم يوماً تستغرق رحلة الضوء من الشمس إلى الأرض تقريباً؟", "a": "الحقيقة: 8 دقائق و20 ثانية فقط!"}, {"q": "ما هي المدينة التي تُلقب بمدينة التلال السبع؟", "a": "الحقيقة: روما"}, {"q": "ما هو أسرع طائر في العالم عند الانقضاض؟", "a": "الحقيقة: الصقر الشاهين"}, {"q": "أي دولة كانت أول من اخترع الورق؟", "a": "الحقيقة: الصين"}, {"q": "كم عدد أسنان التمساح؟", "a": "الحقيقة: حوالي 60 إلى 80 سناً"}, {"q": "ما هو المعدن الوحيد السائل في درجة حرارة الغرفة؟", "a": "الحقيقة: الزئبق"}, {"q": "ما هي أكبر صحراء حارة في العالم؟", "a": "الحقيقة: الصحراء الكبرى"}, {"q": "أين يقع أصغر عظم في جسم الإنسان؟", "a": "الحقيقة: في الأذن (عظم الركاب)"}, {"q": "ما لون دم الأخطبوط؟", "a": "الحقيقة: أزرق!"}, {"q": "أي كوكب يمطر ألماساً حسب دراسات علمية؟", "a": "الحقيقة: زحل والمشتري (ونبتون وأورانوس)"}, {"q": "ما هو الطائر الوحيد القادر على الطيران إلى الخلف؟", "a": "الحقيقة: طائر الطنان"}, {"q": "كم عدد أرجل العنكبوت؟", "a": "الحقيقة: 8 أرجل"}, {"q": "في أي سنة أُقيمت أول بطولة لكأس العالم؟", "a": "الحقيقة: 1930 في الأوروغواي"}, {"q": "ما هي اللغة الأكثر تحدثاً كلغة أم في العالم؟", "a": "الحقيقة: الصينية (الماندرين)"}, {"q": "ما اسم أول قمر صناعي أطلقه الإنسان إلى الفضاء؟", "a": "الحقيقة: سبوتنيك 1 (1957)"}],
+      thaqafa: [{"q": "من هو مؤسس علم الجبر؟", "a": "محمد بن موسى الخوارزمي"}, {"q": "من مؤلف كتاب (القانون في الطب)؟", "a": "ابن سينا"}, {"q": "ما أسرع حيوان بحري؟", "a": "سمك الشراع / المارلين"}, {"q": "ما هي أكبر قارة في العالم من حيث المساحة؟", "a": "قارة آسيا"}, {"q": "ما هي أصغر دولة في العالم؟", "a": "الفاتيكان"}, {"q": "ما هو أعمق خندق محيطي في العالم؟", "a": "خندق ماريانا"}, {"q": "من اخترع المصباح الكهربائي؟", "a": "توماس إديسون"}, {"q": "كم عدد دول العالم المعترف بها في الأمم المتحدة تقريباً؟", "a": "193 دولة"}, {"q": "ما هي عملة اليابان؟", "a": "الين الياباني"}, {"q": "ما هي عاصمة الأردن؟", "a": "عمّان"}, {"q": "كم عدد أوتار آلة العود التقليدية؟", "a": "5 أوتار مزدوجة (أو 6 حديثاً)"}, {"q": "أين يقع نهر الأمازون؟", "a": "في أمريكا الجنوبية (أغلبه في البرازيل)"}, {"q": "من هو العالم المسلم مكتشف الدورة الدموية الصغرى؟", "a": "ابن النفيس"}, {"q": "ما هي السورة التي تسمى أم الكتاب؟", "a": "سورة الفاتحة"}, {"q": "كم عدد ركعات صلاة الفجر؟", "a": "ركعتان"}, {"q": "ما هو الكوكب الأحمر؟", "a": "المريخ"}, {"q": "ما رمز الماء الكيميائي؟", "a": "H2O"}, {"q": "ما هو الفيتامين الذي نحصل عليه من أشعة الشمس؟", "a": "فيتامين د (D)"}, {"q": "كم عدد أشهر السنة الهجرية؟", "a": "12 شهراً"}, {"q": "ما هي أول غزوة في الإسلام؟", "a": "غزوة بدر الكبرى"}, {"q": "كم عدد أركان الإسلام؟", "a": "5 أركان"}, {"q": "كم عدد أركان الإيمان؟", "a": "6 أركان"}, {"q": "ما هو اسم خازن الجنة؟", "a": "رضوان عليه السلام"}, {"q": "ما هي السورة التي لا تبدأ بالبسملة؟", "a": "سورة التوبة"}, {"q": "ما هي السورة التي فيها بسملتان؟", "a": "سورة النمل"}, {"q": "ما هو الحيوان البحري الذكي الذي ينام وإحدى عينيه مفتوحة؟", "a": "الدلفين"}, {"q": "ما أطول جبل في العالم فوق سطح البحر؟", "a": "جبل إيفرست"}, {"q": "ما هي أوسع محيطات الأرض؟", "a": "المحيط الهادئ"}, {"q": "في أي قارة تقع دولة نيوزيلندا؟", "a": "أوقيانوسيا"}, {"q": "من أول إنسان صعد إلى الفضاء؟", "a": "يوري غاغارين"}, {"q": "ما هي عاصمة سلطنة عُمان؟", "a": "مسقط"}, {"q": "ما هي أصغر قارة في العالم من حيث المساحة؟", "a": "أستراليا (أوقيانوسيا)"}, {"q": "ما اسم المضيق الذي يربط البحر الأحمر ببحر العرب؟", "a": "مضيق باب المندب"}, {"q": "من أول خليفة للمسلمين بعد النبي ﷺ؟", "a": "أبو بكر الصديق رضي الله عنه"}, {"q": "كم عدد أيام السنة الميلادية الكبيسة؟", "a": "366 يوماً"}, {"q": "ما هو المعدن الأغلى قيمة من الذهب ويستخدم في صناعة الحُلي والمختبرات؟", "a": "البلاتين / الروديوم"}, {"q": "في أي مدينة سعودية يقع ميناء جدة الإسلامي؟", "a": "جدة"}, {"q": "ما هي الدولة التي تُعرف ببلاد الشمس المشرقة؟", "a": "اليابان"}, {"q": "كم عدد فقرات العمود الفقري للإنسان تقريباً؟", "a": "33 فقرة"}, {"q": "ما هي السورة التي تعادل ثلث القرآن الكريم في الفضل؟", "a": "سورة الإخلاص"}, {"q": "ما هو أطول نهر في قارة أوروبا؟", "a": "نهر الفولغا"}, {"q": "كم عدد قلوب الإنسان؟", "a": "قلب واحد"}, {"q": "ما هي عاصمة إيطاليا؟", "a": "روما"}, {"q": "ما هو الغاز الذي تحتاجه النباتات للقيام بالبناء الضوئي؟", "a": "ثاني أكسيد الكربون"}, {"q": "كم عدد الكواكب في مجموعتنا الشمسية؟", "a": "8 كواكب"}, {"q": "ما هي أكبر جزيرة في العالم؟", "a": "غرينلاند"}, {"q": "من هو مؤلف معجم لسان العرب؟", "a": "ابن منظور"}, {"q": "في أي عام هجري كانت الهجرة النبوية إلى المدينة المنورة؟", "a": "1 هجري"}, {"q": "ما اسم أول عاصمة في الدولة السعودية الثانية؟", "a": "الرياض"}, {"q": "ما هو العضو المسؤول عن ضخ الدم في جسم الإنسان؟", "a": "القلب"}],
+      kids: [{"q": "ما لون السماء في يوم مشمس وصافٍ؟", "a": "أزرق"}, {"q": "كم عدد أصابع اليدين معاً؟", "a": "10 أصابع"}, {"q": "ما هو الحيوان الذي يلقب بملك الغابة؟", "a": "الأسد"}, {"q": "كم عدد أرجل القطة؟", "a": "4 أرجل"}, {"q": "ماذا نحصل عليه من النحلة؟", "a": "العسل"}, {"q": "ما لون الموز الناضج؟", "a": "أصفر"}, {"q": "أي حيوان يعيش في البحر وله 8 أذرع؟", "a": "الأخطبوط"}, {"q": "كم يوماً في الأسبوع؟", "a": "7 أيام"}, {"q": "ما اسم عاصمة المملكة العربية السعودية؟", "a": "الرياض"}, {"q": "متى تشرق الشمس؟", "a": "في الصباح"}, {"q": "ما الحيوان الأضخم الذي يمشي على الأرض؟", "a": "الفيل"}, {"q": "ماذا نصوم في شهر رمضان؟", "a": "نمتنع عن الأكل والشرب من الفجر إلى المغرب"}, {"q": "كم عدد عجلات السيارة العادية؟", "a": "4 عجلات"}, {"q": "ما صوت البطة؟", "a": "كواك كواك (بطبطة)"}, {"q": "ما الفاكهة التي لونها أحمر أو أخضر وتبدأ بحرف التاء؟", "a": "تفاح"}, {"q": "أين يعيش البطريق؟", "a": "في المناطق الباردة جداً (القطب الجنوبي)"}, {"q": "كم شهراً في السنة؟", "a": "12 شهراً"}, {"q": "ما هو أكبر طائر في العالم لكنه لا يطير؟", "a": "النعامة"}, {"q": "ما الحيوان الذي يمتلك رقبة طويلة جداً؟", "a": "الزرافة"}, {"q": "كم عيداً للمسلمين في السنة؟", "a": "عيدان (عيد الفطر وعيد الأضحى)"}],
+    };
+    let hqCursor = {};
+
+    const defaultState = () => ({
+      teamCount: 2,
+      open: true,
+      doubleNext: false,
+      activeGame: "",
+      currentQ: null, // { catLabel, q, a, showAns }
+      scores: [0, 0, 0, 0],
+      players: {},
+      buzzes: [],
+      votes: {}, // { playerId: gameId }
+      usedPowers: { 0: [], 1: [], 2: [], 3: [] },
+      powerReq: null, // { id, playerId, name, team, powerId, status: 'pending'|'approved'|'rejected', ts }
+      lastEvent: "",
+    });
+
+    let role = null, roomCode = "", myId = "p_" + Math.random().toString(36).slice(2, 8);
+    let myName = "", myTeam = 0;
+    let state = defaultState();
+    let pollId = null;
+
+    document.getElementById("modeBadge").textContent = useFirebase
+      ? "✅ متصل بسيرفر Firebase الحي — يعمل على عدة جوالات والتلفزيون!"
+      : "🧪 وضع التجربة المحلي (جرّب المذيع واللاعب والتلفزيون على تبويبات — أضف رابط Firebase للعب بالجوالات)";
+
+    function toast(m) {
+      const el = document.getElementById("toast");
+      el.textContent = m; el.classList.remove("hidden");
+      clearTimeout(window._mpt); window._mpt = setTimeout(() => el.classList.add("hidden"), 2500);
+    }
+
+    let audioCtx = null;
+    function beep(f = 660, d = 0.14) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = "triangle"; o.frequency.value = f; o.connect(g); g.connect(audioCtx.destination);
+        g.gain.setValueAtTime(0.11, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);
+        o.start(); o.stop(audioCtx.currentTime + d);
+      } catch (e) {}
+    }
+
+    function normalizeState(d) {
+      const s = Object.assign(defaultState(), d || {});
+      s.scores = Array.isArray(s.scores) ? [0,1,2,3].map(i => Number(s.scores[i]) || 0) : [0,0,0,0];
+      s.players = s.players && typeof s.players === "object" ? s.players : {};
+      s.buzzes = Array.isArray(s.buzzes) ? s.buzzes : [];
+      s.votes = s.votes && typeof s.votes === "object" ? s.votes : {};
+      s.usedPowers = s.usedPowers && typeof s.usedPowers === "object" ? s.usedPowers : {};
+      [0,1,2,3].forEach(i => { if (!Array.isArray(s.usedPowers[i])) s.usedPowers[i] = []; });
+      s.teamCount = Math.min(4, Math.max(2, Number(s.teamCount) || 2));
+      return s;
+    }
+
+    async function saveRoom(code, data) {
+      const clean = normalizeState(data);
+      if (useFirebase) {
+        await fetch(`${dbBase}/rooms/${code}.json`, {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(clean)
+        });
+      } else {
+        try { localStorage.setItem(`majlis_room2_${code}`, JSON.stringify(clean)); } catch (e) {}
+        if (bc) bc.postMessage({ code, data: clean });
+      }
+    }
+    async function readRoom(code) {
+      if (useFirebase) {
+        const r = await fetch(`${dbBase}/rooms/${code}.json`);
+        return r.ok ? normalizeState(await r.json()) : null;
+      } else {
+        try {
+          const raw = localStorage.getItem(`majlis_room2_${code}`);
+          return raw ? normalizeState(JSON.parse(raw)) : null;
+        } catch (e) { return null; }
+      }
+    }
+
+    // ---------- HOST RENDER ----------
+    function renderHost() {
+      // Team count selector highlight
+      document.querySelectorAll(".tc-btn").forEach(b => {
+        const act = Number(b.dataset.tc) === state.teamCount;
+        b.className = `tc-btn px-2.5 py-1 rounded-lg ${act ? "bg-amber-400 text-slate-950" : "text-slate-300"}`;
+      });
+
+      const activeGameObj = GAMES_LIST.find(g => g.id === state.activeGame);
+      document.getElementById("hostActiveGameBadge").textContent = activeGameObj
+        ? `اللعبة الآن: ${activeGameObj.icon} ${activeGameObj.title}`
+        : "بانتظار اختيار اللعبة";
+
+      // Scoreboard 2-4 teams
+      const activeTeams = TEAMS_META.slice(0, state.teamCount);
+      document.getElementById("hostScoreGrid").innerHTML = activeTeams.map(t => `
+        <div class="glass rounded-2xl p-3.5 border-2 ${t.border} ${t.bg} space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-black text-sm text-white truncate">${t.icon} ${t.name}</span>
+            <span class="text-2xl font-black ${t.text}">${state.scores[t.id]}</span>
+          </div>
+          <div class="flex gap-1.5">
+            <button type="button" data-add="${t.id}" class="h-add flex-1 py-1.5 rounded-lg bg-emerald-500/80 text-slate-950 font-black text-xs">+${state.doubleNext ? 200 : 100}</button>
+            <button type="button" data-sub="${t.id}" class="h-sub px-2.5 py-1.5 rounded-lg bg-rose-500/40 text-rose-100 font-black text-xs">-50</button>
+          </div>
+        </div>
+      `).join("");
+      document.querySelectorAll(".h-add").forEach(b => b.onclick = async () => {
+        const tid = Number(b.dataset.add), pts = state.doubleNext ? 200 : 100;
+        state.scores[tid] += pts;
+        state.doubleNext = false;
+        state.lastEvent = `+${pts} لـ ${TEAMS_META[tid].name}!`;
+        if (typeof confetti === "function") confetti({ particleCount: 55, spread: 65, origin: { y: 0.4 } });
+        await saveRoom(roomCode, state); beep(784, 0.16); renderHost();
+      });
+      document.querySelectorAll(".h-sub").forEach(b => b.onclick = async () => {
+        const tid = Number(b.dataset.sub);
+        state.scores[tid] = Math.max(0, state.scores[tid] - 50);
+        await saveRoom(roomCode, state); renderHost();
+      });
+
+      // Double indicator
+      document.getElementById("doubleBadge").classList.toggle("hidden", !state.doubleNext);
+
+      // Power-up approval request card
+      const reqBox = document.getElementById("hostReqBox");
+      if (state.powerReq && state.powerReq.status === "pending") {
+        const r = state.powerReq;
+        const t = TEAMS_META[r.team] || TEAMS_META[0];
+        const pw = POWERS_LIST.find(p => p.id === r.powerId) || { icon: "⚡", title: r.powerId };
+        reqBox.classList.remove("hidden");
+        reqBox.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <div class="text-xs font-black text-amber-300">🚨 طلب استخدام قدرة خاصة!</div>
+            <div class="text-lg font-black text-white">${t.icon} ${r.name} (${t.name}) يطلب: <span class="text-amber-300">${pw.icon} ${pw.title}</span></div>
+          </div>
+          <div class="flex gap-2">
+            <button id="reqApproveBtn" type="button" class="px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs">✓ موافقة وتفعيل</button>
+            <button id="reqRejectBtn" type="button" class="px-4 py-2.5 rounded-xl bg-rose-600 text-white font-black text-xs">✗ رفض</button>
+          </div>
+        </div>`;
+        document.getElementById("reqApproveBtn").onclick = async () => {
+          state.usedPowers[r.team] = state.usedPowers[r.team] || [];
+          if (!state.usedPowers[r.team].includes(r.powerId)) state.usedPowers[r.team].push(r.powerId);
+          if (r.powerId === "double") state.doubleNext = true;
+          state.powerReq.status = "approved";
+          state.lastEvent = `✅ المذيع وافق على (${pw.title}) لـ ${t.name}!`;
+          await saveRoom(roomCode, state); beep(880, 0.22); renderHost(); toast("تمت الموافقة وتفعيل القدرة!");
+        };
+        document.getElementById("reqRejectBtn").onclick = async () => {
+          state.powerReq.status = "rejected";
+          state.lastEvent = `❌ المذيع رفض طلب (${pw.title})`;
+          await saveRoom(roomCode, state); renderHost(); toast("تم رفض الطلب");
+        };
+      } else {
+        reqBox.classList.add("hidden");
+      }
+
+      // Live Question on Player phone
+      const pqb = document.getElementById("pQuestionBox");
+      if (state.currentQ && state.currentQ.q) {
+        pqb.classList.remove("hidden");
+        document.getElementById("pQCat").textContent = state.currentQ.catLabel || "السؤال الحالي";
+        document.getElementById("pQText").textContent = state.currentQ.q;
+        const pqa = document.getElementById("pQAns");
+        if (state.currentQ.showAns && state.currentQ.a) {
+          pqa.classList.remove("hidden");
+          pqa.textContent = `الجواب: ${state.currentQ.a}`;
+        } else pqa.classList.add("hidden");
+      } else pqb.classList.add("hidden");
+
+      // Buzzer state & queue
+      const st = document.getElementById("hostBuzzState");
+      st.textContent = state.open ? "مفتوح ✅" : "مقفول 🔒";
+      st.className = `px-2.5 py-1 rounded-full text-[11px] font-black ${state.open ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/25 text-rose-200"}`;
+
+      const pList = Object.values(state.players || {});
+      document.getElementById("playersCount").textContent = pList.length;
+      document.getElementById("playersList").innerHTML = pList.map(p => {
+        const tm = TEAMS_META[p.team] || TEAMS_META[0];
+        return `<span class="px-2 py-0.5 rounded-full font-bold ${tm.bg} ${tm.text}">${tm.icon} ${p.name}</span>`;
+      }).join("");
+
+      const q = document.getElementById("buzzQueue");
+      // Live Question on TV
+      const tvqb = document.getElementById("tvQuestionBox");
+      if (state.currentQ && state.currentQ.q) {
+        tvqb.classList.remove("hidden");
+        document.getElementById("tvQCat").textContent = state.currentQ.catLabel || "السؤال الحالي";
+        const tvm = document.getElementById("tvQMedia"); if (state.currentQ.media) { tvm.classList.remove("hidden"); tvm.innerHTML = `<img src="${state.currentQ.media}" class="max-h-72 mx-auto object-contain" />`; } else { tvm.classList.add("hidden"); tvm.innerHTML = ""; }
+        document.getElementById("tvQText").textContent = state.currentQ.q;
+        const tvqa = document.getElementById("tvQAns");
+        if (state.currentQ.showAns && state.currentQ.a) {
+          tvqa.classList.remove("hidden");
+          tvqa.textContent = `✅ الجواب: ${state.currentQ.a}`;
+        } else tvqa.classList.add("hidden");
+      } else tvqb.classList.add("hidden");
+
+      const bz = state.buzzes.slice().sort((a, b) => a.ts - b.ts);
+      if (!bz.length) {
+        q.innerHTML = `<div class="text-center text-slate-400 py-8 font-bold text-xs">بانتظار أول لاعب يضغط الجرس...</div>`;
+      } else {
+        const fTs = bz[0].ts;
+        q.innerHTML = bz.map((b, i) => {
+          const tm = TEAMS_META[b.team] || TEAMS_META[0];
+          const delta = i === 0 ? "الأول 🏁" : `+${((b.ts - fTs)/1000).toFixed(2)}ث`;
+          return `<div class="rounded-2xl p-3 border-2 flex items-center justify-between ${i===0?"bg-emerald-500/20 border-emerald-400":"bg-slate-900 border-white/10"}">
+            <div class="font-black text-sm text-white">${i+1}. ${tm.icon} ${b.name}</div>
+            <div class="font-black text-[11px] px-2.5 py-0.5 rounded-full ${i===0?"bg-emerald-400 text-slate-950":"bg-slate-800 text-slate-300"}">${delta}</div>
+          </div>`;
+        }).join("");
+      }
+
+      // Votes List
+      const vCounts = {};
+      Object.values(state.votes || {}).forEach(gid => { vCounts[gid] = (vCounts[gid] || 0) + 1; });
+      const totalV = Object.keys(state.votes || {}).length;
+      document.getElementById("hostVotesList").innerHTML = GAMES_LIST.map(g => {
+        const c = vCounts[g.id] || 0;
+        const pct = totalV ? Math.round((c / totalV) * 100) : 0;
+        const isAct = state.activeGame === g.id;
+        return `<div class="rounded-xl p-2 bg-slate-900/90 border ${isAct?"border-amber-400":"border-white/10"} flex items-center justify-between gap-2">
+          <div class="flex-1 min-w-0">
+            <div class="flex justify-between text-xs font-black">
+              <span class="truncate">${g.icon} ${g.title}</span>
+              <span class="text-sky-300">${c} صوت</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-slate-800 mt-1 overflow-hidden">
+              <div class="h-full bg-amber-400" style="width:${pct}%"></div>
+            </div>
+          </div>
+          <button type="button" data-pickg="${g.id}" class="h-pickg px-2.5 py-1.5 rounded-lg text-[10px] font-black shrink-0 ${isAct?"bg-amber-400 text-slate-950":"bg-slate-800 text-slate-200 hover:bg-amber-400/25"}">${isAct?"تشتغل":"تشغيل"}</button>
+        </div>`;
+      }).join("");
+      document.querySelectorAll(".h-pickg").forEach(b => b.onclick = async () => {
+        state.activeGame = b.dataset.pickg;
+        const gObj = GAMES_LIST.find(x => x.id === state.activeGame);
+        state.lastEvent = `المذيع اختار: ${gObj.icon} ${gObj.title}`;
+        await saveRoom(roomCode, state); renderHost(); if (gObj) launchHostGame(state.activeGame); toast(`تم تشغيل ${gObj.title}!`);
+      });
+    }
+
+    // ---------- PLAYER RENDER ----------
+    function renderPlayerTeamPicker() {
+      const grid = document.getElementById("pTeamPickGrid");
+      const activeTeams = TEAMS_META.slice(0, state.teamCount);
+      if (myTeam >= state.teamCount) myTeam = 0;
+      grid.innerHTML = activeTeams.map(t => `
+        <button type="button" data-pt="${t.id}" class="pt-btn py-2.5 rounded-xl border-2 font-black text-xs ${myTeam===t.id?`${t.border} ${t.bg} text-white`:"border-white/15 bg-slate-900 text-slate-300"}">${t.icon} ${t.name}</button>
+      `).join("");
+      grid.querySelectorAll(".pt-btn").forEach(b => b.onclick = () => { myTeam = Number(b.dataset.pt); renderPlayerTeamPicker(); });
+    }
+
+    function renderPlayerPad() {
+      const tm = TEAMS_META[myTeam] || TEAMS_META[0];
+      document.getElementById("pBadge").textContent = `${tm.icon} ${myName}`;
+      document.getElementById("pRoomBadge").textContent = `غرفة ${roomCode}`;
+      const gObj = GAMES_LIST.find(x => x.id === state.activeGame);
+      document.getElementById("pGameBadge").textContent = gObj ? `${gObj.icon} ${gObj.title}` : "بانتظار المذيع";
+
+      // Mini scores strip
+      document.getElementById("pScoresStrip").innerHTML = TEAMS_META.slice(0, state.teamCount).map(t => `
+        <div class="rounded-xl px-3 py-1.5 glass border ${t.border} flex items-center justify-between font-black">
+          <span class="truncate">${t.icon} ${t.name}</span>
+          <span class="${t.text}">${state.scores[t.id]}</span>
+        </div>
+      `).join("");
+
+      // Buzzer state
+      const btn = document.getElementById("bigBuzzBtn");
+      const lbl = document.getElementById("bigBuzzLabel");
+      const msg = document.getElementById("pRankMsg");
+      const bz = state.buzzes.slice().sort((a, b) => a.ts - b.ts);
+      const myIdx = bz.findIndex(x => x.id === myId);
+      if (myIdx === 0) {
+        btn.className = "w-52 h-52 sm:w-60 sm:h-60 mx-auto rounded-full border-8 border-emerald-300 bg-gradient-to-br from-emerald-500 to-emerald-800 text-slate-950 shadow-2xl flex flex-col items-center justify-center gap-2";
+        lbl.textContent = "أنت الأول! 🏁";
+        msg.textContent = "كفو! المايك عندك الآن — جاوب بصوت عالي!";
+      } else if (myIdx > 0) {
+        btn.className = "w-52 h-52 sm:w-60 sm:h-60 mx-auto rounded-full border-8 border-slate-500 bg-slate-800 text-slate-300 flex flex-col items-center justify-center gap-2 opacity-75";
+        lbl.textContent = `المركز ${myIdx + 1}`;
+        msg.textContent = `سبقك ${bz[0].name} بـ ${((bz[myIdx].ts - bz[0].ts)/1000).toFixed(2)}ث`;
+      } else if (!state.open) {
+        btn.className = "w-52 h-52 sm:w-60 sm:h-60 mx-auto rounded-full border-8 border-slate-600 bg-slate-900 text-slate-500 flex flex-col items-center justify-center gap-2 opacity-60";
+        lbl.textContent = "مقفول 🔒";
+        msg.textContent = "انتظر المذيع يفتح الأجراس للجولة الجاية";
+      } else {
+        btn.className = "w-52 h-52 sm:w-60 sm:h-60 mx-auto rounded-full border-8 border-amber-300 bg-gradient-to-br from-rose-500 to-rose-800 text-white shadow-2xl flex flex-col items-center justify-center gap-2 active:scale-95 transition buzz-ready";
+        lbl.textContent = "اضغط الجرس!";
+        msg.textContent = "جاهز — أول واحد يضغط ياخذ المايك!";
+      }
+
+      // Power-ups grid
+      const usedArr = state.usedPowers[myTeam] || [];
+      const pendingMine = state.powerReq && state.powerReq.status === "pending" && state.powerReq.team === myTeam;
+      document.getElementById("pPowersGrid").innerHTML = POWERS_LIST.map(pw => {
+        const used = usedArr.includes(pw.id);
+        return `<button type="button" data-pwid="${pw.id}" ${used || pendingMine ? "disabled" : ""} class="p-pw-btn rounded-xl p-2.5 border-2 font-black text-xs transition ${used ? "bg-slate-950 border-white/5 text-slate-600 line-through" : pendingMine ? "bg-slate-900 border-white/10 text-slate-500" : "bg-slate-900 border-amber-400/40 text-amber-200 hover:bg-amber-400/15"}">${pw.icon} ${pw.title}${used ? " (مستخدمة)" : ""}</button>`;
+      }).join("");
+      document.querySelectorAll(".p-pw-btn:not(:disabled)").forEach(b => b.onclick = async () => {
+        const cur = (await readRoom(roomCode)) || state;
+        cur.powerReq = { id: Date.now(), playerId: myId, name: myName, team: myTeam, powerId: b.dataset.pwid, status: "pending", ts: Date.now() };
+        state = cur; await saveRoom(roomCode, cur); beep(560, 0.14); toast("تم إرسال الطلب للمذيع!"); renderPlayerPad();
+      });
+
+      const pSt = document.getElementById("pPowerStatus");
+      if (state.powerReq && state.powerReq.playerId === myId) {
+        pSt.classList.remove("hidden");
+        const pw = POWERS_LIST.find(p => p.id === state.powerReq.powerId) || { title: "" };
+        if (state.powerReq.status === "pending") pSt.textContent = `⏳ بانتظار موافقة المذيع على (${pw.title})...`;
+        else if (state.powerReq.status === "approved") pSt.textContent = `✅ وافق المذيع على (${pw.title})!`;
+        else pSt.textContent = `❌ رفض المذيع طلب (${pw.title})`;
+      } else pSt.classList.add("hidden");
+
+      // Vote grid
+      const myVote = state.votes[myId];
+      const vCounts = {};
+      Object.values(state.votes || {}).forEach(gid => { vCounts[gid] = (vCounts[gid] || 0) + 1; });
+      document.getElementById("pVoteGrid").innerHTML = GAMES_LIST.map(g => `
+        <button type="button" data-vgid="${g.id}" class="p-vg-btn rounded-xl p-2 border-2 text-right font-black text-xs flex items-center justify-between gap-1 ${myVote===g.id?"border-sky-400 bg-sky-500/25 text-white":"border-white/10 bg-slate-900 text-slate-300"}">
+          <span class="truncate">${g.icon} ${g.title}</span>
+          <span class="text-[10px] text-sky-300 shrink-0">${vCounts[g.id] || 0}</span>
+        </button>
+      `).join("");
+      document.querySelectorAll(".p-vg-btn").forEach(b => b.onclick = async () => {
+        const cur = (await readRoom(roomCode)) || state;
+        cur.votes = cur.votes || {};
+        cur.votes[myId] = b.dataset.vgid;
+        state = cur; await saveRoom(roomCode, cur); beep(520, 0.08); renderPlayerPad();
+      });
+    }
+
+    // ---------- TV VIEW ----------
+    function renderTv() {
+      document.getElementById("tvRoomBadge").textContent = roomCode;
+      const gObj = GAMES_LIST.find(x => x.id === state.activeGame);
+      document.getElementById("tvActiveGame").textContent = gObj ? `${gObj.icon} ${gObj.title}` : "بانتظار اختيار اللعبة";
+
+      const bz = state.buzzes.slice().sort((a, b) => a.ts - b.ts);
+      const spotIcon = document.getElementById("tvSpotIcon");
+      const spotTitle = document.getElementById("tvSpotTitle");
+      const spotSub = document.getElementById("tvSpotSub");
+      if (bz.length > 0) {
+        const first = bz[0];
+        const tm = TEAMS_META[first.team] || TEAMS_META[0];
+        spotIcon.textContent = tm.icon;
+        spotTitle.textContent = `الأول: ${first.name}!`;
+        spotSub.textContent = `${tm.name} — المايك معكم الآن`;
+      } else if (state.lastEvent) {
+        spotIcon.textContent = "✨";
+        spotTitle.textContent = state.lastEvent;
+        spotSub.textContent = state.open ? "الأجراس مفتوحة للجولة" : "انتظر إشارة المذيع";
+      } else {
+        spotIcon.textContent = "🔔";
+        spotTitle.textContent = state.open ? "الأجراس جاهزة!" : "الأجراس مقفولة";
+        spotSub.textContent = "أول لاعب يضغط يطلع اسمه هنا فوراً!";
+      }
+
+      document.getElementById("tvScoreGrid").innerHTML = TEAMS_META.slice(0, state.teamCount).map(t => `
+        <div class="glass rounded-3xl p-5 border-4 ${t.border} ${t.bg} flex flex-col items-center gap-1 text-center">
+          <div class="text-4xl">${t.icon}</div>
+          <div class="text-lg sm:text-xl font-black text-white">${t.name}</div>
+          <div class="text-4xl sm:text-5xl font-black ${t.text}">${state.scores[t.id]}</div>
+        </div>
+      `).join("");
+    }
+
+    // ---------- START HANDLERS ----------
+    async function startHost() {
+      role = "host";
+      roomCode = String(Math.floor(1000 + Math.random() * 9000));
+      state = defaultState();
+      await saveRoom(roomCode, state);
+      document.getElementById("roleView").classList.add("hidden");
+      document.getElementById("hostView").classList.remove("hidden");
+      document.getElementById("hostRoomCode").textContent = roomCode;
+
+      const baseUrl = window.location.href.split("?")[0];
+      const joinUrl = `${baseUrl}?room=${roomCode}&role=player`;
+      document.getElementById("joinUrlText").textContent = joinUrl;
+      const qrBox = document.getElementById("qrBox"); qrBox.innerHTML = "";
+      if (typeof QRCode === "function") {
+        new QRCode(qrBox, { text: joinUrl, width: 145, height: 145, colorDark: "#140f2d", colorLight: "#ffffff" });
+      }
+      renderHost();
+      if (pollId) clearInterval(pollId);
+      pollId = setInterval(async () => {
+        const d = await readRoom(roomCode);
+        if (d) {
+          const prevB = state.buzzes.length;
+          const prevReq = state.powerReq && state.powerReq.id;
+          state = d;
+          if (d.buzzes.length > prevB && prevB === 0) beep(880, 0.2);
+          if (d.powerReq && d.powerReq.status === "pending" && d.powerReq.id !== prevReq) beep(620, 0.25);
+          renderHost();
+        }
+      }, useFirebase ? 500 : 800);
+    }
+
+    if (bc) {
+      bc.onmessage = (e) => {
+        if (e.data && e.data.code === roomCode) {
+          state = normalizeState(e.data.data);
+          if (role === "host") renderHost();
+          if (role === "player") { renderPlayerTeamPicker(); renderPlayerPad(); }
+          if (role === "tv") renderTv();
+        }
+      };
+    }
+
+    document.querySelectorAll(".tc-btn").forEach(b => b.onclick = async () => {
+      state.teamCount = Number(b.dataset.tc);
+      await saveRoom(roomCode, state); renderHost(); toast(`تم التحديث إلى ${state.teamCount} فرق`);
+    });
+    // Host Studio Tabs
+    function switchHostTab(tab) {
+      document.getElementById("htabStage").classList.toggle("hidden", tab !== "stage");
+      document.getElementById("htabBuzz").classList.toggle("hidden", tab !== "buzz");
+      document.getElementById("htabQr").classList.toggle("hidden", tab !== "qr");
+      document.querySelectorAll(".htab-btn").forEach(b => {
+        const act = b.dataset.htab === tab;
+        b.className = `htab-btn flex-1 min-w-[140px] py-3 rounded-2xl font-black text-sm transition ${act ? "bg-amber-400 text-slate-950 shadow-lg" : "glass text-slate-200 hover:border-amber-400/60"}`;
+      });
+    }
+    document.querySelectorAll(".htab-btn").forEach(b => b.onclick = () => switchHostTab(b.dataset.htab));
+
+    // ---------- FULL-SCREEN PLAYABLE HOST ARENA ----------
+    const REBUS_BANK = [{"d": 0, "p1": "👁️", "p2": "💧", "dir": "rtl", "tag": "كلمة مركّبة", "a": "دموع (عين + ماء)"}, {"d": 0, "p1": "🌙", "p2": "🍯", "dir": "rtl", "tag": "تعبير شهير", "a": "شهر العسل"}, {"d": 0, "p1": "🐝", "p2": "👑", "dir": "ttb", "tag": "طبيعة", "a": "ملكة النحل"}, {"d": 0, "p1": "☀️", "p2": "🌻", "dir": "btt", "tag": "نبات", "a": "دوار الشمس"}, {"d": 0, "p1": "🐪", "p2": "🏜️", "dir": "rtl", "tag": "لقب شهير", "a": "سفينة الصحراء"}, {"d": 0, "p1": "🧂", "p2": "🌊", "dir": "ltr", "tag": "مادة يومية", "a": "ماء البحر المالح"}, {"d": 0, "p1": "🧵", "p2": "🪡", "dir": "rtl", "tag": "حرفة", "a": "خياطة"}, {"d": 0, "p1": "🔑", "p2": "🏠", "dir": "ltr", "tag": "مكان", "a": "مفتاح البيت"}, {"d": 0, "p1": "🌧️", "p2": "🌈", "dir": "ttb", "tag": "ظاهرة طبيعية", "a": "قوس قزح"}, {"d": 0, "p1": "☕", "p2": "🌴", "dir": "btt", "tag": "ضيافة سعودية", "a": "قهوة وتمر"}, {"d": 0, "p1": "🦁", "p2": "👑", "dir": "rtl", "tag": "لقب حيوان", "a": "ملك الغابة"}, {"d": 0, "p1": "📚", "p2": "🎓", "dir": "ltr", "tag": "مرحلة", "a": "التخرج / الجامعة"}, {"d": 0, "p1": "⏰", "p2": "🌙", "dir": "ttb", "tag": "عبادة رمضانية", "a": "وقت السحور"}, {"d": 0, "p1": "🍲", "p2": "🌅", "dir": "btt", "tag": "لحظة رمضانية", "a": "وقت الإفطار"}, {"d": 0, "p1": "❄️", "p2": "🐻", "dir": "ltr", "tag": "حيوان", "a": "الدب القطبي"}, {"d": 0, "p1": "⚡", "p2": "🌩️", "dir": "ttb", "tag": "طقس", "a": "عاصفة رعدية"}, {"d": 0, "p1": "🍎", "p2": "🥧", "dir": "ltr", "tag": "حلويات", "a": "فطيرة التفاح"}, {"d": 0, "p1": "🍞", "p2": "🧈", "dir": "ttb", "tag": "فطور", "a": "خبز وزبدة"}, {"d": 0, "p1": "🌋", "p2": "🔥", "dir": "btt", "tag": "جيولوجيا", "a": "حمم بركانية"}, {"d": 0, "p1": "📱", "p2": "📺", "dir": "rtl", "tag": "تقنية", "a": "بث الجوال على التلفزيون"}, {"d": 1, "p1": "🔥", "p2": "🧊", "dir": "ltr", "tag": "حالة فيزيائية", "a": "ذوبان / ماء (ثلج + نار)"}, {"d": 1, "p1": "🦅", "p2": "🏆", "dir": "ttb", "tag": "رياضة إلكترونية", "a": "فالكونز (صقر + كأس)"}, {"d": 1, "p1": "⚽", "p2": "🌍", "dir": "btt", "tag": "بطولة عالمية", "a": "كأس العالم"}, {"d": 1, "p1": "🚀", "p2": "🌕", "dir": "rtl", "tag": "علم وفضاء", "a": "رحلة أبولو / هبوط القمر"}, {"d": 1, "p1": "🧭", "p2": "🗺️", "dir": "btt", "tag": "استكشاف", "a": "تحديد الاتجاهات / ملاحة"}, {"d": 1, "p1": "🐴", "p2": "🏇", "dir": "ttb", "tag": "رياضة أصيلة", "a": "الفروسية"}, {"d": 1, "p1": "🚢", "p2": "⚓", "dir": "rtl", "tag": "بحار", "a": "مرسى / ميناء السفن"}, {"d": 1, "p1": "💎", "p2": "⛏️", "dir": "ltr", "tag": "مهنة", "a": "تعدين / منجم ألماس"}, {"d": 1, "p1": "🌵", "p2": "☀️", "dir": "btt", "tag": "مناخ", "a": "جفاف / صحراء قاحلة"}, {"d": 1, "p1": "🎵", "p2": "🎧", "dir": "rtl", "tag": "صوت", "a": "مقطوعة صوتية / سماعة"}, {"d": 1, "p1": "🌊", "p2": "🌬️", "dir": "ltr", "tag": "رياضة مائية", "a": "ركوب الأمواج"}, {"d": 1, "p1": "🌾", "p2": "🥖", "dir": "ttb", "tag": "مصدر غذاء", "a": "دقيق / مخبوزات القمح"}, {"d": 1, "p1": "🧱", "p2": "🏗️", "dir": "rtl", "tag": "مهنة", "a": "هندسة معمارية / بناء"}, {"d": 1, "p1": "🧪", "p2": "🔬", "dir": "ltr", "tag": "علوم", "a": "مختبر كيمياء"}, {"d": 1, "p1": "🐟", "p2": "🎣", "dir": "btt", "tag": "هواية", "a": "صيد السمك"}, {"d": 1, "p1": "🕯️", "p2": "📖", "dir": "rtl", "tag": "تاريخ", "a": "مذاكرة / طلب العلم"}, {"d": 1, "p1": "🌧️", "p2": "☂️", "dir": "ttb", "tag": "فصل الشتاء", "a": "مظلة مطر"}, {"d": 1, "p1": "🪙", "p2": "🏦", "dir": "ltr", "tag": "اقتصاد", "a": "ادخار / مصرف"}, {"d": 1, "p1": "📷", "p2": "⭐", "dir": "rtl", "tag": "فن", "a": "تصوير النجوم / شهرة"}, {"d": 1, "p1": "🛏️", "p2": "💭", "dir": "btt", "tag": "ليل", "a": "حلم / أحلام سعيدة"}, {"d": 2, "p1": "🌊", "p2": "2️⃣", "dir": "rtl", "tag": "دمج لفظي · دولة", "a": "البحرين (بحر + اثنين = بحرين!)"}, {"d": 2, "p1": "☀️", "p2": "🧊", "dir": "ltr", "tag": "حالة · كلمة", "a": "انصهار / ذوبان"}, {"d": 2, "p1": "🖊️", "p2": "🌙", "dir": "rtl", "tag": "دمج حروف · سماء", "a": "قمر (قلم [ق] + مر ← قمر!)"}, {"d": 2, "p1": "🚪", "p2": "🧂", "dir": "rtl", "tag": "أول حرف + آخر حرفين", "a": "بلح (باب [ب] + ملح [لح]!)"}, [{"d": 2, "p1": "🌴", "p2": "💧", "dir": "rtl", "tag": "دمج مقاطع · فاكهة", "a": "تمر هندي (تمر + ماء الهند / دمج اسم)"}], [{"d": 2, "p1": "🏜️", "p2": "💧", "dir": "ltr", "tag": "دمج معنى · جغرافيا", "a": "واحة (صحراء + ماء وسط الرمال!)"}], [{"d": 2, "p1": "🏠", "p2": "🔥", "dir": "rtl", "tag": "أول حرف من الأول + الثاني", "a": "بنار (بيت [ب] + نار!)"}], {"d": 2, "p1": "👁️", "p2": "🌊", "dir": "rtl", "tag": "صوت الأول + الثاني", "a": "عمان (عين [ع] + ماء/مان!)"}, {"d": 2, "p1": "🔥", "p2": "🍎", "dir": "ttb", "tag": "أول حرفين + أول حرفين", "a": "ناتف (نار [نا] + تفاح [تف]!)"}, {"d": 2, "p1": "🐎", "p2": "🧂", "dir": "rtl", "tag": "أول حرف + أول حرفين", "a": "حمل (حصان [ح] + ملح [مل]!)"}, {"d": 2, "p1": "🐱", "p2": "🌧️", "dir": "ltr", "tag": "دمج حروف · دولة عربية", "a": "قطر (قط + مطر [ر]!)"}, {"d": 2, "p1": "🌹", "p2": "🔑", "dir": "rtl", "tag": "أول حرفين + آخر حرفين", "a": "وراح (ورد [ور] + مفتاح [اح])"}, {"d": 2, "p1": "👂", "p2": "🔔", "dir": "btt", "tag": "تعبير / حاسة", "a": "رنين الأذن / سمع"}, {"d": 2, "p1": "🚢", "p2": "🌙", "dir": "rtl", "tag": "دمج حروف · بحر", "a": "سفر (سفينة [سف] + قمر [ر]!)"}, {"d": 2, "p1": "🐟", "p2": "⭐", "dir": "ltr", "tag": "كلمة خفية · بحر", "a": "نجم البحر (عكس الترتيب!)"}, {"d": 2, "p1": "🔑", "p2": "🎶", "dir": "ttb", "tag": "دمج لفظي · فن", "a": "مفتاح السلم الموسيقي (صول)"}, {"d": 2, "p1": "🧊", "p2": "🌍", "dir": "btt", "tag": "مصطلح جغرافي", "a": "القطب الشمالي / العصر الجليدي"}, {"d": 2, "p1": "🔑", "p2": "❤️", "dir": "rtl", "tag": "مثل وتعبير", "a": "مفتاح القلب"}, {"d": 2, "p1": "🧠", "p2": "⚡", "dir": "ltr", "tag": "مصطلح ذكي", "a": "عصف ذهني (مخ + برق = عصف ذهني!)"}, {"d": 2, "p1": "🕰️", "p2": "💰", "dir": "rtl", "tag": "مثل عالمي", "a": "الوقت من ذهب!"}];
+
+    const HUROOF_LETTERS = ['أ','ب','ت','ث','ج','ح','خ','د','ذ','ر','ز','س','ش','ص','ض','ط','ظ','ع','غ','ف','ق','ك','ل','م','ن','هـ','و','ي'];
+    const SJ_CATS = [{"id": "geo", "title": "جغرافيا وعواصم", "icon": "🌍", "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/The_Earth_seen_from_Apollo_17.jpg/320px-The_Earth_seen_from_Apollo_17.jpg", "qs": [{"v": 200, "s": 0, "q": "في أي منطقة إدارية تقع مدينة صبيا؟", "a": "جازان"}, {"v": 200, "s": 1, "q": "ما العاصمة الرسمية لدولة تركيا؟", "a": "أنقرة"}, {"v": 400, "s": 0, "q": "ما العاصمة الرسمية لدولة أستراليا؟", "a": "كانبرا"}, {"v": 400, "s": 1, "q": "ما العاصمة الرسمية لدولة كندا؟", "a": "أوتاوا"}, {"v": 600, "s": 0, "q": "دولة وحيدة تملك 3 عواصم رسمية؟", "a": "جنوب أفريقيا"}, {"v": 600, "s": 1, "q": "ما العاصمة الرسمية لدولة البرازيل؟", "a": "برازيليا"}]}, {"id": "isl", "title": "إسلاميات", "icon": "🕌", "img": "https://flagcdn.com/w320/sa.png", "qs": [{"v": 200, "s": 0, "q": "ما هي أولى القبلتين وثالث الحرمين؟", "a": "المسجد الأقصى"}, {"v": 200, "s": 1, "q": "كم عدد سور القرآن الكريم؟", "a": "114 سورة"}, {"v": 400, "s": 0, "q": "في أي عام هجري وقعت غزوة بدر الكبرى؟", "a": "2 هجري"}, {"v": 400, "s": 1, "q": "ما اسم أول مسجد بُني في الإسلام؟", "a": "مسجد قباء"}, {"v": 600, "s": 0, "q": "من الصحابي الملقب بذي النورين؟", "a": "عثمان بن عفان"}, {"v": 600, "s": 1, "q": "ما السورة التي تسمى عروس القرآن؟", "a": "سورة الرحمن"}]}, {"id": "ksa", "title": "المملكة والتاريخ", "icon": "🇸🇦", "img": "https://flagcdn.com/w320/sa.png", "qs": [{"v": 200, "s": 0, "q": "في أي عام ميلادي وُحّدت المملكة العربية السعودية؟", "a": "1932م"}, {"v": 200, "s": 1, "q": "في أي عام تأسست الدولة السعودية الأولى (يوم التأسيس)؟", "a": "1727م"}, {"v": 400, "s": 0, "q": "أول موقع سعودي سُجّل في اليونسكو للتراث العالمي؟", "a": "الحِجر (مدائن صالح)"}, {"v": 400, "s": 1, "q": "ما هي أعلى قمة جبلية في المملكة؟", "a": "جبل السودة"}, {"v": 600, "s": 0, "q": "من الإمام الذي أسس الدولة السعودية الأولى في الدرعية؟", "a": "الإمام محمد بن سعود"}, {"v": 600, "s": 1, "q": "في أي عام بدأت الدولة السعودية الثانية؟", "a": "1824م"}]}, {"id": "spo", "title": "رياضة وكرة", "icon": "⚽", "img": "", "qs": [{"v": 200, "s": 0, "q": "كم دقيقة تستغرق مباراة كرة القدم الرسمية؟", "a": "90 دقيقة"}, {"v": 200, "s": 1, "q": "في أي دولة أُقيم كأس العالم 2022؟", "a": "قطر"}, {"v": 400, "s": 0, "q": "أول دولة عربية وصلت لنصف نهائي كأس العالم؟", "a": "المغرب (2022)"}, {"v": 400, "s": 1, "q": "كم مرة فازت البرازيل بكأس العالم حتى 2022؟", "a": "5 مرات"}, {"v": 600, "s": 0, "q": "كم عدد لاعبي كرة اليد داخل الملعب لكل فريق؟", "a": "7 لاعبين"}, {"v": 600, "s": 1, "q": "من هو الهداف التاريخي لكأس العالم؟", "a": "ميروسلاف كلوزه (16 هدفاً)"}]}, {"id": "sci", "title": "علوم وألغاز", "icon": "🔬", "img": "", "qs": [{"v": 200, "s": 0, "q": "كم قلباً يمتلك الأخطبوط؟", "a": "3 قلوب"}, {"v": 200, "s": 1, "q": "ما أقرب كوكب للشمس؟", "a": "عطارد"}, {"v": 400, "s": 0, "q": "ما الغاز الأكثر نسبة في الغلاف الجوي؟", "a": "النيتروجين (78%)"}, {"v": 400, "s": 1, "q": "ما أكبر كواكب المجموعة الشمسية؟", "a": "المشتري"}, {"v": 600, "s": 0, "q": "كم مرة يتقابل عقربا الساعة خلال 12 ساعة؟", "a": "11 مرة"}, {"v": 600, "s": 1, "q": "كم مرة يظهر الرقم 9 بين 1 و 100؟", "a": "20 مرة"}]}, {"id": "ent", "title": "ترفيه وثقافة", "icon": "🎬", "img": "", "qs": [{"v": 200, "s": 0, "q": "ما اللون الذي ينتج عند خلط الأزرق مع الأصفر؟", "a": "الأخضر"}, {"v": 200, "s": 1, "q": "كم عدد ألوان قوس قزح؟", "a": "7 ألوان"}, {"v": 400, "s": 0, "q": "أشهر منظمة ألعاب ورياضة إلكترونية سعودية عالمية؟", "a": "فالكونز (Team Falcons)"}, {"v": 400, "s": 1, "q": "ما لغة البرمجة الأشهر لبناء صفحات الويب؟", "a": "JavaScript"}, {"v": 600, "s": 0, "q": "ما هي اللعبة الأكثر مبيعاً في تاريخ ألعاب الفيديو؟", "a": "ماينكرافت (Minecraft)"}, {"v": 600, "s": 1, "q": "في أي عام أُطلق أول هاتف آيفون؟", "a": "2007م"}]}, {"id": "tech", "title": "تقنية وألعاب", "icon": "🎮", "img": "", "qs": [{"v": 200, "s": 0, "q": "كم ميجابايت في الجيجابايت الواحد تقريباً؟", "a": "1024 ميجابايت"}, {"v": 200, "s": 1, "q": "ما اسم شركة صناعة بلايستيشن؟", "a": "سوني (Sony)"}, {"v": 400, "s": 0, "q": "ما اختصار CPU في الكمبيوتر؟", "a": "وحدة المعالجة المركزية"}, {"v": 400, "s": 1, "q": "في أي لعبة يوجد طور الباتل رويال الشهير في جزيرة ملونة وبناء؟", "a": "فورتنايت"}, {"v": 600, "s": 0, "q": "في أي عام تأسست شركة جوجل؟", "a": "1998م"}, {"v": 600, "s": 1, "q": "ما اسم أول حاسوب إلكتروني عملاق في التاريخ؟", "a": "ENIAC"}]}, {"id": "ram", "title": "تراث ورمضان", "icon": "🌙", "img": "", "qs": [{"v": 200, "s": 0, "q": "كم عدد ركعات صلاة التراويح في الحرم المكي غالباً؟", "a": "20 ركعة (مع الشفع والوتر 23)"}, {"v": 200, "s": 1, "q": "ما الليلة التي هي خير من ألف شهر؟", "a": "ليلة القدر"}, {"v": 400, "s": 0, "q": "في أي عام هجري فُرض صيام شهر رمضان؟", "a": "2 هجري"}, {"v": 400, "s": 1, "q": "ما الوجبة التي أوصى النبي ﷺ بتأخيرها في رمضان؟", "a": "السحور"}, {"v": 600, "s": 0, "q": "كم مرة ذُكر شهر رمضان في القرآن الكريم؟", "a": "مرة واحدة فقط"}, {"v": 600, "s": 1, "q": "في أي سورة ورد ذكر شهر رمضان؟", "a": "سورة البقرة"}]}];
+
+    let hostHuroofOwners = {};
+    let hostHuroofAltIdx = {};
+    let hostHuroofDiffMode = "auto"; // "auto" | "0" | "1" | "2"
+    let hostHuroofColorOn = true;
+    let hostHuroofAutoMap = {};
+    let hostActiveHex = -1;
+    let hostImgMode = "rebus"; // "rebus" | "landmarks"
+    let hostRebusDiff = "all"; // "all" | "0" | "1" | "2"
+    let sjHostUsed = new Set();
+    let simpleCursor = {};
+    let hostMuted = false;
+    const wikiImgCache = {};
+
+    const origBeep = beep;
+    function sfx(freq = 660, dur = 0.14) { if (!hostMuted) origBeep(freq, dur); }
+    function sfxWin() {
+      if (hostMuted) return;
+      origBeep(523, 0.1); setTimeout(() => origBeep(659, 0.1), 90); setTimeout(() => origBeep(784, 0.22), 180);
+    }
+    const hostMuteBtnEl = document.getElementById("hostMuteBtn");
+    if (hostMuteBtnEl) hostMuteBtnEl.onclick = () => {
+      hostMuted = !hostMuted;
+      hostMuteBtnEl.textContent = hostMuted ? "🔇 مكتوم" : "🔊 الصوت";
+    };
+
+    function getHexDiff(i) {
+      if (hostHuroofDiffMode === "0" || hostHuroofDiffMode === "1" || hostHuroofDiffMode === "2") {
+        return Number(hostHuroofDiffMode);
+      }
+      if (hostHuroofAutoMap[i] === undefined) {
+        // Balanced distribution across the board
+        hostHuroofAutoMap[i] = (i * 7 + Math.floor(Math.random() * 3)) % 3;
+      }
+      return hostHuroofAutoMap[i];
+    }
+
+    const DIFF_META = [
+      { label: "سهل", badge: "bg-emerald-500/25 border-emerald-400/60 text-emerald-200", hex: "hex-diff-easy", pts: 100 },
+      { label: "متوسط", badge: "bg-amber-500/25 border-amber-400/60 text-amber-200", hex: "hex-diff-med", pts: 150 },
+      { label: "صعب", badge: "bg-rose-500/25 border-rose-400/60 text-rose-200", hex: "hex-diff-hard", pts: 200 },
+    ];
+
+    // Custom crisp SVG illustrations for offline/blocked preview fallback in تحدي الصور
+    function drawLandmarkSvg(wikiTitle, label) {
+      const t = (wikiTitle || "").toLowerCase();
+      let art = "";
+      let bg1 = "#1e1b4b", bg2 = "#312e81", acc = "#fbbf24";
+      if (t.includes("pyramid")) {
+        bg1 = "#451a03"; bg2 = "#92400e"; acc = "#fde68a";
+        art = `<circle cx="240" cy="48" r="24" fill="#fde047" opacity=".85"/>
+               <polygon points="150,42 228,155 72,155" fill="#d97706"/>
+               <polygon points="150,42 228,155 150,155" fill="#b45309"/>
+               <polygon points="225,74 282,155 168,155" fill="#f59e0b" opacity=".9"/>
+               <rect x="0" y="152" width="320" height="28" fill="#78350f"/>`;
+      } else if (t.includes("eiffel")) {
+        bg1 = "#172554"; bg2 = "#3b0764"; acc = "#fbbf24";
+        art = `<path d="M160 18 L142 155 L112 155 Q160 100 208 155 L178 155 Z" fill="#fbbf24" opacity=".9"/>
+               <rect x="132" y="102" width="56" height="8" rx="3" fill="#fde047"/>
+               <rect x="142" y="68" width="36" height="6" rx="2" fill="#fde047"/>
+               <circle cx="160" cy="18" r="4" fill="#fff"/>
+               <rect x="0" y="154" width="320" height="26" fill="#0f172a"/>`;
+      } else if (t.includes("burj") || t.includes("kingdom")) {
+        bg1 = "#0c4a6e"; bg2 = "#0f172a"; acc = "#38bdf8";
+        art = t.includes("kingdom")
+          ? `<path d="M115 155 L125 32 L145 32 Q160 72 175 32 L195 32 L205 155 Z" fill="#bae6fd"/>
+             <rect x="142" y="34" width="36" height="5" fill="#38bdf8"/>
+             <rect x="0" y="154" width="320" height="26" fill="#020617"/>`
+          : `<rect x="157" y="12" width="6" height="145" fill="#e0f2fe"/>
+             <rect x="148" y="48" width="24" height="109" rx="3" fill="#7dd3fc"/>
+             <rect x="136" y="88" width="48" height="69" rx="3" fill="#38bdf8"/>
+             <rect x="122" y="122" width="76" height="35" rx="3" fill="#0284c7"/>
+             <rect x="0" y="154" width="320" height="26" fill="#020617"/>`;
+      } else if (t.includes("kaaba")) {
+        bg1 = "#064e3b"; bg2 = "#022c22"; acc = "#fbbf24";
+        art = `<rect x="108" y="46" width="104" height="104" rx="4" fill="#09090b" stroke="#fbbf24" stroke-width="2"/>
+               <rect x="108" y="66" width="104" height="14" fill="#fbbf24"/>
+               <rect x="166" y="88" width="18" height="34" rx="2" fill="#f59e0b"/>
+               <rect x="0" y="148" width="320" height="32" fill="#e2e8f0" opacity=".88"/>`;
+      } else if (t.includes("masjid") || t.includes("dome") || t.includes("zayed") || t.includes("hagia")) {
+        bg1 = "#065f46"; bg2 = "#0f172a"; acc = "#fde047";
+        const domeCol = t.includes("dome") ? "#facc15" : t.includes("zayed") ? "#f8fafc" : "#34d399";
+        art = `<path d="M105 118 Q160 32 215 118 Z" fill="${domeCol}"/>
+               <rect x="92" y="114" width="136" height="42" rx="4" fill="#e2e8f0" opacity=".9"/>
+               <rect x="64" y="54" width="16" height="102" fill="#f1f5f9"/>
+               <rect x="240" y="54" width="16" height="102" fill="#f1f5f9"/>
+               <circle cx="72" cy="48" r="7" fill="#fde047"/>
+               <circle cx="248" cy="48" r="7" fill="#fde047"/>
+               <rect x="0" y="154" width="320" height="26" fill="#020617"/>`;
+      } else if (t.includes("fuji")) {
+        bg1 = "#312e81"; bg2 = "#be185d"; acc = "#fbcfe8";
+        art = `<circle cx="235" cy="52" r="22" fill="#fda4af" opacity=".9"/>
+               <polygon points="160,44 268,156 52,156" fill="#334155"/>
+               <polygon points="160,44 196,82 178,76 160,92 142,76 124,82" fill="#f8fafc"/>
+               <rect x="0" y="154" width="320" height="26" fill="#1e1b4b"/>`;
+      } else if (t.includes("salih") || t.includes("ula") || t.includes("petra") || t.includes("diriyah")) {
+        bg1 = "#7c2d12"; bg2 = "#431407"; acc = "#fdba74";
+        art = `<rect x="78" y="34" width="164" height="122" rx="14" fill="#c2410c"/>
+               <rect x="108" y="58" width="104" height="98" fill="#ea580c"/>
+               <rect x="142" y="102" width="36" height="54" fill="#290d05"/>
+               <polygon points="104,58 160,36 216,58" fill="#9a3412"/>
+               <rect x="0" y="154" width="320" height="26" fill="#431407"/>`;
+      } else if (t.includes("taj")) {
+        bg1 = "#3b0764"; bg2 = "#1e1b4b"; acc = "#f8fafc";
+        art = `<path d="M126 108 Q160 40 194 108 Z" fill="#f8fafc"/>
+               <rect x="102" y="106" width="116" height="48" fill="#e2e8f0"/>
+               <path d="M144 154 L144 126 Q160 112 176 126 L176 154 Z" fill="#334155"/>
+               <rect x="68" y="72" width="10" height="82" fill="#f8fafc"/>
+               <rect x="242" y="72" width="10" height="82" fill="#f8fafc"/>
+               <rect x="0" y="154" width="320" height="26" fill="#0f172a"/>`;
+      } else {
+        art = `<circle cx="160" cy="84" r="46" fill="rgba(251,191,36,.18)" stroke="#fbbf24" stroke-width="3"/>
+               <path d="M88 154 L126 88 L156 126 L184 74 L232 154 Z" fill="#a78bfa" opacity=".85"/>
+               <circle cx="222" cy="48" r="14" fill="#fde047"/>
+               <rect x="0" y="154" width="320" height="26" fill="#0f172a"/>`;
+      }
+      return `<svg viewBox="0 0 320 180" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="g_${label.length}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>
+        <rect width="320" height="180" fill="url(#g_${label.length})"/>
+        <circle cx="48" cy="34" r="2" fill="#fff" opacity=".6"/><circle cx="96" cy="24" r="1.5" fill="#fff" opacity=".5"/><circle cx="272" cy="38" r="2" fill="#fff" opacity=".55"/>
+        ${art}
+      </svg>`;
+    }
+
+    async function fetchWikiPhoto(wikiTitle) {
+      if (!wikiTitle) return "";
+      if (wikiImgCache[wikiTitle] !== undefined) return wikiImgCache[wikiTitle];
+      try {
+        const res = await fetch(`https://en.wikipedia.org/w/api.php?action=query&titles=${wikiTitle}&prop=pageimages&pithumbsize=640&format=json&origin=*`);
+        const data = await res.json();
+        const pages = data?.query?.pages || {};
+        const first = Object.values(pages)[0];
+        const url = first?.thumbnail?.source || "";
+        wikiImgCache[wikiTitle] = url;
+        return url;
+      } catch { wikiImgCache[wikiTitle] = ""; return ""; }
+    }
+
+    // Load real photographic banners onto the 9 game picker cards automatically (plus crisp decorative SVG fallback already inside!)
+    document.querySelectorAll(".hg-launch[data-wiki]").forEach(async (card) => {
+      const wt = card.dataset.wiki;
+      const img = card.querySelector(".hg-bg-img");
+      if (!wt || !img || (img.getAttribute("src") || "").startsWith("http")) return;
+      const url = await fetchWikiPhoto(wt);
+      if (url) { img.src = url; img.classList.remove("hidden"); }
+    });
+
+    function bindHoldPeek(btnEl, ansEl, revealAllEl) {
+      if (!btnEl || !ansEl) return;
+      let locked = false;
+      const show = (e) => { if (e && e.cancelable) e.preventDefault(); ansEl.style.filter = "none"; ansEl.style.opacity = "1"; };
+      const hide = () => { if (!locked) { ansEl.style.filter = "blur(11px)"; ansEl.style.opacity = "0.35"; } };
+      hide();
+      btnEl.addEventListener("mousedown", show);
+      btnEl.addEventListener("mouseup", hide);
+      btnEl.addEventListener("mouseleave", hide);
+      btnEl.addEventListener("touchstart", show, { passive: false });
+      btnEl.addEventListener("touchend", hide);
+      btnEl.addEventListener("touchcancel", hide);
+      if (revealAllEl) revealAllEl.onclick = () => { locked = !locked; if (locked) { show(); sfx(880, 0.1); } else hide(); };
+    }
+
+    async function broadcastQ(catLabel, q, a, showAns = false) {
+      state.currentQ = { catLabel, q, a, showAns };
+      state.open = true; state.buzzes = [];
+      state.lastEvent = `${catLabel}`;
+      await saveRoom(roomCode, state);
+      sfx(660, 0.12);
+    }
+
+    function backToPicker() {
+      document.getElementById("hostLiveArena").classList.add("hidden");
+      document.getElementById("hostGamePicker").classList.remove("hidden");
+    }
+
+    function timerBarHtml() {
+      return `<div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden"><div id="arTimerFill" class="h-full bg-gradient-to-l from-emerald-400 via-amber-400 to-rose-500 rounded-full" style="width:100%"></div></div>`;
+    }
+    function bindTimerBtn() {
+      const tb = document.getElementById("arTimerBtn");
+      const tf = document.getElementById("arTimerFill");
+      if (!tb || !tf) return;
+      tb.onclick = () => {
+        tf.classList.remove("timer-run"); void tf.offsetWidth; tf.classList.add("timer-run");
+        sfx(520, 0.08);
+        setTimeout(() => { if (tf.classList.contains("timer-run")) sfx(320, 0.3); }, 10000);
+      };
+    }
+
+    function launchHostGame(gid) {
+      switchHostTab("stage");
+      state.activeGame = gid;
+      const gMeta = GAMES_LIST.find(x => x.id === gid) || { icon: "🎮", title: gid };
+      saveRoom(roomCode, state);
+      document.getElementById("hostActiveGameBadge").textContent = `اللعبة الآن: ${gMeta.title}`;
+      document.getElementById("hostGamePicker").classList.add("hidden");
+      const arena = document.getElementById("hostLiveArena");
+      arena.classList.remove("hidden");
+
+      const topBar = `<div class="flex flex-wrap items-center justify-between gap-2 glass rounded-2xl px-4 py-2.5 border border-amber-400/35">
+        <button id="arBackBtn" type="button" class="px-4 py-1.5 rounded-xl bg-amber-400/20 border border-amber-400/50 text-amber-200 font-black text-xs hover:bg-amber-400/30">→ كل الألعاب (9)</button>
+        <div class="font-black text-base sm:text-lg text-white">${gMeta.title}</div>
+        <button id="arResetGameBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs hover:border-amber-400">تصفير اللعبة 🔄</button>
+      </div>`;
+
+      if (gid === "horoof") {
+        const teamColors = [
+          'bg-gradient-to-br from-emerald-400 to-teal-600 text-slate-950 shadow-emerald-500/40',
+          'bg-gradient-to-br from-amber-300 to-orange-500 text-slate-950 shadow-amber-500/40',
+          'bg-gradient-to-br from-sky-300 to-blue-600 text-slate-950 shadow-sky-500/40',
+          'bg-gradient-to-br from-rose-300 to-pink-600 text-slate-950 shadow-rose-500/40',
+        ];
+        const counts = TEAMS_META.slice(0, state.teamCount).map(t => ({
+          ...t,
+          cnt: Object.values(hostHuroofOwners).filter(v => v === t.id).length
+        }));
+        const openHuroofQuestion = (i) => {
+          hostActiveHex = i;
+          const letter = HUROOF_LETTERS[i];
+          const entry = QUESTION_BANK.horoof.find(x => x.l === letter) || QUESTION_BANK.horoof[i];
+          const diffIdx = hostHuroofAltIdx[i] !== undefined ? (hostHuroofAltIdx[i] % entry.alts.length) : getHexDiff(i);
+          const item = entry.alts[diffIdx];
+          const dm = DIFF_META[diffIdx] || DIFF_META[0];
+          const ptsVal = state.doubleNext ? dm.pts * 2 : dm.pts;
+
+          arena.querySelectorAll(".hh-cell").forEach(el => el.classList.toggle("hex-cell-active", Number(el.dataset.hhi) === i));
+          const qc = document.getElementById("arQCard");
+          qc.classList.remove("hidden"); qc.classList.remove("stage-pop"); void qc.offsetWidth; qc.classList.add("stage-pop");
+          qc.innerHTML = `<div class="flex flex-wrap items-center justify-center gap-2">
+              <span class="px-5 py-1.5 rounded-full bg-gradient-to-r from-emerald-500/30 to-amber-500/30 border-2 border-amber-300/70 text-amber-100 font-black text-base sm:text-lg">حرف « ${letter} »</span>
+              <span class="px-3.5 py-1 rounded-full border ${dm.badge} font-black text-xs">الصعوبة: ${dm.label} (${dm.pts} نقطة)</span>
+              <span class="px-3 py-1 rounded-full bg-slate-800 text-sky-300 font-bold text-xs">سؤال ${diffIdx + 1} من ${entry.alts.length}</span>
+            </div>
+            ${timerBarHtml()}
+            <div class="text-2xl sm:text-3xl font-black text-white leading-relaxed">${item.q}</div>
+            <div id="arAns" class="rounded-2xl bg-emerald-950/80 border-2 border-emerald-400/60 py-3 px-6 text-xl sm:text-2xl font-black text-emerald-300 select-none">الجواب: ${item.a}</div>
+            <div class="flex flex-wrap justify-center gap-2">
+              <button id="arPeek" type="button" class="px-4 py-2.5 rounded-xl bg-amber-400/20 border border-amber-400/60 text-amber-200 font-black text-xs select-none">اضغط مطوّل لتشوف 👁️</button>
+              <button id="arAltQ" type="button" class="px-4 py-2.5 rounded-xl bg-fuchsia-500/25 border border-fuchsia-400/60 text-fuchsia-200 font-black text-xs">سؤال ثاني للحرف ↻</button>
+              <button id="arTimerBtn" type="button" class="px-4 py-2.5 rounded-xl bg-rose-500/25 border border-rose-400/60 text-rose-200 font-black text-xs">مؤقت 10 ث ⏱️</button>
+              <button id="arSendTv" type="button" class="px-4 py-2.5 rounded-xl bg-sky-500 text-slate-950 font-black text-xs">اعرض على التلفزيون 📡</button>
+              <button id="arShowTv" type="button" class="px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-black text-xs">اكشف الجواب للكل</button>
+            </div>
+            <div class="flex flex-wrap justify-center gap-2 pt-2 border-t border-white/10">
+              ${TEAMS_META.slice(0, state.teamCount).map(t => `<button type="button" data-winh="${t.id}" class="hh-win px-4 py-2.5 rounded-xl ${t.bg} border-2 ${t.border} text-white font-black text-xs hover:scale-105 transition">${t.icon} فاز ${t.name} (+${ptsVal})</button>`).join('')}
+            </div>`;
+          bindHoldPeek(document.getElementById("arPeek"), document.getElementById("arAns"), document.getElementById("arShowTv"));
+          bindTimerBtn();
+          document.getElementById("arAltQ").onclick = () => { hostHuroofAltIdx[i] = diffIdx + 1; sfx(600, 0.08); openHuroofQuestion(i); };
+          document.getElementById("arSendTv").onclick = () => { broadcastQ(`حرف «${letter}» · ${dm.label}`, item.q, item.a, false); toast("طلع السؤال على التلفزيون!"); };
+          document.getElementById("arShowTv").onclick = () => { broadcastQ(`حرف «${letter}» · ${dm.label}`, item.q, item.a, true); };
+          qc.querySelectorAll(".hh-win").forEach(wb => wb.onclick = async () => {
+            const tid = Number(wb.dataset.winh);
+            state.scores[tid] += ptsVal; state.doubleNext = false; hostHuroofOwners[i] = tid; hostActiveHex = -1;
+            if (typeof confetti === "function") confetti({ particleCount: 95, spread: 80, origin: { y: 0.45 } });
+            await saveRoom(roomCode, state); sfxWin(); renderHost(); launchHostGame("horoof");
+            toast(`كسب الحرف «${letter}» ${TEAMS_META[tid].name} (+${ptsVal})!`);
+          });
+          qc.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        };
+
+        const modes = [
+          { k: "auto", t: "🎲 تلقائي" },
+          { k: "0", t: "🟢 سهل (100)" },
+          { k: "1", t: "🟡 متوسط (150)" },
+          { k: "2", t: "🔴 صعب (200)" },
+        ];
+        arena.innerHTML = `${topBar}
+          <div class="glass rounded-3xl p-4 sm:p-6 space-y-4 border-2 border-teal-400/40">
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              ${modes.map(m => `<button type="button" data-hmode="${m.k}" class="hh-mode px-3.5 py-1.5 rounded-xl border text-xs font-black transition ${hostHuroofDiffMode===m.k?'diff-pill-active border-amber-300':'bg-slate-900 border-white/15 text-slate-200 hover:border-amber-400'}">${m.t}</button>`).join('')}
+              <button id="hhColorToggle" type="button" class="px-3.5 py-1.5 rounded-xl border text-xs font-black transition ${hostHuroofColorOn?'bg-fuchsia-500/25 border-fuchsia-400/60 text-fuchsia-200':'bg-slate-900 border-white/15 text-slate-400'}">🎨 ألوان الصعوبة: ${hostHuroofColorOn?'مفعّلة':'مخفية'}</button>
+            </div>
+            <div class="flex flex-wrap justify-center gap-2">
+              ${counts.map(t => `<div class="px-3.5 py-1.5 rounded-full ${t.bg} border ${t.border} text-xs font-black text-white">${t.icon} ${t.name}: ${t.cnt} حرف</div>`).join('')}
+              <div class="px-3.5 py-1.5 rounded-full bg-slate-800 border border-white/15 text-xs font-black text-slate-300">المتبقي: ${28 - Object.keys(hostHuroofOwners).length}</div>
+            </div>
+            <div class="hex-board hex-board-glow w-full overflow-x-auto">${[0,1,2,3].map(r=>`<div class="hex-row ${r%2?'shift':''}">${[0,1,2,3,4,5,6].map(c=>{
+              const i=r*7+c, own=hostHuroofOwners[i], d=getHexDiff(i);
+              const cls=own!==undefined
+                ? teamColors[own]
+                : (hostHuroofColorOn ? DIFF_META[d].hex : 'bg-gradient-to-b from-white to-slate-200 text-slate-950 hover:from-amber-200 hover:to-amber-400');
+              return `<button type="button" data-hhi="${i}" class="hh-cell hex-cell ${cls}">${HUROOF_LETTERS[i]}</button>`;
+            }).join('')}</div>`).join('')}</div>
+            <div id="arQCard" class="hidden rounded-3xl bg-slate-950/95 border-2 border-amber-400 p-6 text-center space-y-4 stage-pop shadow-2xl"></div>
+          </div>`;
+        document.getElementById("arBackBtn").onclick = backToPicker;
+        document.getElementById("arResetGameBtn").onclick = () => { hostHuroofOwners = {}; hostHuroofAltIdx = {}; hostHuroofAutoMap = {}; hostActiveHex = -1; launchHostGame("horoof"); };
+        arena.querySelectorAll(".hh-mode").forEach(b => b.onclick = () => {
+          hostHuroofDiffMode = b.dataset.hmode;
+          hostHuroofAltIdx = {};
+          if (hostHuroofDiffMode === "auto") hostHuroofAutoMap = {};
+          sfx(640, 0.07);
+          launchHostGame("horoof");
+        });
+        document.getElementById("hhColorToggle").onclick = () => { hostHuroofColorOn = !hostHuroofColorOn; launchHostGame("horoof"); };
+        arena.querySelectorAll(".hh-cell").forEach(btn => btn.onclick = () => { sfx(580, 0.08); openHuroofQuestion(Number(btn.dataset.hhi)); });
+      } else if (gid === "seenjeem") {
+        arena.innerHTML = `${topBar}
+          <div id="arQCard" class="hidden glass rounded-3xl p-6 text-center space-y-4 border-2 border-amber-400 stage-pop"></div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">${SJ_CATS.map((c, ci) => {
+            const rQs = c.qs.filter(x => x.s === 0), lQs = c.qs.filter(x => x.s === 1);
+            return `<div class="glass rounded-3xl p-3 grid grid-cols-3 gap-1.5 items-center border border-amber-400/35 hover:border-amber-400/70 transition">
+              <div class="flex flex-col gap-1.5">${rQs.map(q => {
+                const qi = c.qs.indexOf(q), k = `${ci}-${qi}`, used = sjHostUsed.has(k);
+                return `<button type="button" data-sj="${k}" ${used?'disabled':''} class="hsj-btn h-11 rounded-xl border-2 font-black text-sm ${used?'bg-slate-900 text-slate-600 border-white/5':'bg-emerald-950/85 text-emerald-300 border-emerald-400/60 hover:bg-emerald-500/35 hover:scale-105 transition'}">${used?'✓':q.v}</button>`;
+              }).join('')}</div>
+              <div class="flex flex-col items-center text-center gap-1">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500/30 to-slate-900 border border-amber-400/50 flex items-center justify-center text-2xl">${c.icon}</div>
+                <div class="font-black text-[11px] leading-tight text-white">${c.title}</div>
+              </div>
+              <div class="flex flex-col gap-1.5">${lQs.map(q => {
+                const qi = c.qs.indexOf(q), k = `${ci}-${qi}`, used = sjHostUsed.has(k);
+                return `<button type="button" data-sj="${k}" ${used?'disabled':''} class="hsj-btn h-11 rounded-xl border-2 font-black text-sm ${used?'bg-slate-900 text-slate-600 border-white/5':'bg-amber-950/85 text-amber-300 border-amber-400/60 hover:bg-amber-500/35 hover:scale-105 transition'}">${used?'✓':q.v}</button>`;
+              }).join('')}</div>
+            </div>`;
+          }).join('')}</div>`;
+        document.getElementById("arBackBtn").onclick = backToPicker;
+        document.getElementById("arResetGameBtn").onclick = () => { sjHostUsed = new Set(); launchHostGame("seenjeem"); };
+        arena.querySelectorAll(".hsj-btn:not(:disabled)").forEach(btn => btn.onclick = () => {
+          sfx(580, 0.08);
+          const [ci, qi] = btn.dataset.sj.split("-").map(Number);
+          const c = SJ_CATS[ci], q = c.qs[qi];
+          const qc = document.getElementById("arQCard");
+          qc.classList.remove("hidden"); qc.classList.remove("stage-pop"); void qc.offsetWidth; qc.classList.add("stage-pop");
+          qc.innerHTML = `<div class="text-xs font-black text-amber-300">${c.title} · ${q.v} نقطة</div>
+            ${timerBarHtml()}
+            <div class="text-2xl sm:text-3xl font-black text-white leading-relaxed">${q.q}</div>
+            <div id="arAns" class="rounded-2xl bg-emerald-950/80 border-2 border-emerald-400/60 py-3 px-6 text-xl font-black text-emerald-300 select-none">الجواب: ${q.a}</div>
+            <div class="flex flex-wrap justify-center gap-2">
+              <button id="arPeek" type="button" class="px-4 py-2.5 rounded-xl bg-amber-400/20 border border-amber-400/50 text-amber-200 font-black text-xs select-none">اضغط مطوّل لتشوف 👁️</button>
+              <button id="arTimerBtn" type="button" class="px-4 py-2.5 rounded-xl bg-rose-500/25 border border-rose-400/60 text-rose-200 font-black text-xs">مؤقت 10 ث ⏱️</button>
+              <button id="arSendTv" type="button" class="px-4 py-2.5 rounded-xl bg-sky-500 text-slate-950 font-black text-xs">اعرض على التلفزيون 📡</button>
+              <button id="arShowTv" type="button" class="px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-black text-xs">اكشف الجواب للكل</button>
+            </div>
+            <div class="flex flex-wrap justify-center gap-2 pt-2 border-t border-white/10">
+              ${TEAMS_META.slice(0, state.teamCount).map(t => `<button type="button" data-winsj="${t.id}" class="hsj-win px-4 py-2 rounded-xl ${t.bg} border-2 ${t.border} text-white font-black text-xs">${t.icon} فاز ${t.name} (+${q.v})</button>`).join('')}
+            </div>`;
+          bindHoldPeek(document.getElementById("arPeek"), document.getElementById("arAns"), document.getElementById("arShowTv"));
+          bindTimerBtn();
+          document.getElementById("arSendTv").onclick = () => { broadcastQ(`${c.title} · ${q.v}`, q.q, q.a, false); toast("طلع السؤال على التلفزيون!"); };
+          document.getElementById("arShowTv").onclick = () => { broadcastQ(`${c.title} · ${q.v}`, q.q, q.a, true); };
+          qc.querySelectorAll(".hsj-win").forEach(wb => wb.onclick = async () => {
+            const tid = Number(wb.dataset.winsj);
+            state.scores[tid] += q.v; sjHostUsed.add(btn.dataset.sj);
+            if (typeof confetti === "function") confetti({ particleCount: 80, spread: 75, origin: { y: 0.45 } });
+            await saveRoom(roomCode, state); sfxWin(); renderHost(); launchHostGame("seenjeem");
+          });
+          qc.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+      } else if (gid === "images") {
+        const modeBar = `<div class="flex flex-wrap justify-center gap-2">
+          <button id="imgModeRebus" type="button" class="px-4 py-2 rounded-xl border text-xs font-black transition ${hostImgMode==='rebus'?'diff-pill-active border-amber-300':'bg-slate-900 border-white/15 text-slate-200 hover:border-amber-400'}">🧩 لغز الصورتين بالاتجاه (${REBUS_BANK.length})</button>
+          <button id="imgModeLand" type="button" class="px-4 py-2 rounded-xl border text-xs font-black transition ${hostImgMode==='landmarks'?'diff-pill-active border-amber-300':'bg-slate-900 border-white/15 text-slate-200 hover:border-amber-400'}">🌍 تحدي المعالم والصور (${QUESTION_BANK.images.length})</button>
+        </div>`;
+
+        if (hostImgMode === "rebus") {
+          const allList = REBUS_BANK;
+          const list = hostRebusDiff === "all" ? allList : allList.filter(x => x.d === Number(hostRebusDiff));
+          const rDiffMeta = [
+            { l: "سهل", c: "bg-emerald-500/25 border-emerald-400/60 text-emerald-200", pts: 100 },
+            { l: "متوسط", c: "bg-amber-500/25 border-amber-400/60 text-amber-200", pts: 150 },
+            { l: "صعب (دمج حروف)", c: "bg-rose-500/25 border-rose-400/60 text-rose-200", pts: 200 },
+          ];
+          const rebusDiffBar = `<div class="flex flex-wrap justify-center gap-1.5">
+            ${[{k:"all",t:`الكل (${allList.length})`},{k:"0",t:"🟢 سهل (20)"},{k:"1",t:"🟡 متوسط (20)"},{k:"2",t:"🔴 صعب · دمج حروف (20)"}].map(m =>
+              `<button type="button" data-rdiff="${m.k}" class="rb-diff px-3 py-1.5 rounded-xl border text-xs font-black transition ${hostRebusDiff===m.k?'diff-pill-active border-amber-300':'bg-slate-900 border-white/15 text-slate-200 hover:border-amber-400'}">${m.t}</button>`
+            ).join('')}
+          </div>`;
+          const idx = (simpleCursor.rebus || 0) % list.length;
+          const item = list[idx];
+          const pct = Math.round(((idx + 1) / list.length) * 100);
+          const dirMeta = {
+            rtl: { label: "اقرأها: يمين ← يسار", arrow: "←", flex: "flex-row" },
+            ltr: { label: "اقرأها: يسار ← يمين", arrow: "→", flex: "flex-row-reverse" },
+            ttb: { label: "اقرأها: فوق ↓ تحت", arrow: "↓", flex: "flex-col" },
+            btt: { label: "اقرأها: تحت ↑ فوق", arrow: "↑", flex: "flex-col-reverse" },
+          }[item.dir] || { label: "اقرأها: يمين ← يسار", arrow: "←", flex: "flex-row" };
+
+          arena.innerHTML = `${topBar}
+            <div class="glass rounded-3xl p-6 sm:p-8 text-center space-y-5 border-2 border-violet-400/50 stage-pop shadow-2xl">
+              ${modeBar}
+              ${rebusDiffBar}
+              <div class="flex flex-wrap items-center justify-center gap-2">
+                <span class="px-4 py-1 rounded-full bg-violet-500/25 border border-violet-400/50 text-violet-200 font-black text-xs">لغز ${idx + 1} من ${list.length} (${pct}%)</span>
+                <span class="px-3 py-1 rounded-full border ${rDiffMeta[item.d||0].c} font-black text-xs">${rDiffMeta[item.d||0].l}</span>
+                <span class="px-4 py-1 rounded-full bg-amber-400/20 border border-amber-400/60 text-amber-200 font-black text-xs">${dirMeta.label}</span>
+                <span class="px-3.5 py-1 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-200 font-black text-xs">التصنيف: ${item.tag}</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-gradient-to-l from-violet-400 to-amber-400 rounded-full" style="width:${pct}%"></div></div>
+              ${timerBarHtml()}
+              <div class="flex items-center justify-center gap-4 sm:gap-7 py-4 ${dirMeta.flex}">
+                <div class="w-32 h-32 sm:w-44 sm:h-44 rounded-3xl bg-gradient-to-br from-slate-800 via-violet-950/80 to-slate-950 border-2 border-violet-400/60 shadow-2xl flex items-center justify-center text-6xl sm:text-8xl stage-pop">${item.p1}</div>
+                <div class="text-4xl sm:text-6xl font-black text-amber-400 drop-shadow animate-pulse">${dirMeta.arrow}</div>
+                <div class="w-32 h-32 sm:w-44 sm:h-44 rounded-3xl bg-gradient-to-br from-slate-800 via-sky-950/80 to-slate-950 border-2 border-sky-400/60 shadow-2xl flex items-center justify-center text-6xl sm:text-8xl stage-pop">${item.p2}</div>
+              </div>
+              <div id="arAns" class="rounded-2xl bg-emerald-950/80 border-2 border-emerald-400/60 py-3 px-6 text-xl sm:text-2xl font-black text-emerald-300 select-none">الجواب: ${item.a}</div>
+              <div class="flex flex-wrap justify-center gap-2">
+                <button id="arPeek" type="button" class="px-4 py-2.5 rounded-xl bg-amber-400/20 border-2 border-amber-400/50 text-amber-200 font-black text-xs sm:text-sm select-none">اضغط مطوّل لتشوف 👁️</button>
+                <button id="arTimerBtn" type="button" class="px-4 py-2.5 rounded-xl bg-rose-500/25 border border-rose-400/60 text-rose-200 font-black text-xs sm:text-sm">مؤقت 10 ث ⏱️</button>
+                <button id="arRandQ" type="button" class="px-4 py-2.5 rounded-xl bg-fuchsia-500/25 border border-fuchsia-400/60 text-fuchsia-200 font-black text-xs sm:text-sm">عشوائي 🔀</button>
+                <button id="arSendTv" type="button" class="px-4 py-2.5 rounded-xl bg-sky-500 text-slate-950 font-black text-xs sm:text-sm">اعرض على التلفزيون 📡</button>
+                <button id="arShowTv" type="button" class="px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-black text-xs sm:text-sm">اكشف للكل</button>
+                <button id="arPrevQ" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 border border-white/15 text-slate-200 font-black text-xs sm:text-sm">→ السابق</button>
+                <button id="arNextQ" type="button" class="px-5 py-2.5 rounded-xl gold-btn font-black text-xs sm:text-sm">التالي ←</button>
+              </div>
+              <div class="flex flex-wrap justify-center gap-2 pt-3 border-t border-white/10">
+                ${TEAMS_META.slice(0, state.teamCount).map(t => `<button type="button" data-wins="${t.id}" class="hsm-win px-4 py-2 rounded-xl ${t.bg} border-2 ${t.border} text-white font-black text-xs hover:scale-105 transition">${t.icon} فاز ${t.name} (+${state.doubleNext?200:100})</button>`).join('')}
+              </div>
+            </div>`;
+          document.getElementById("arBackBtn").onclick = backToPicker;
+          document.getElementById("arResetGameBtn").onclick = () => { simpleCursor.rebus = 0; launchHostGame("images"); };
+          document.getElementById("imgModeRebus").onclick = () => { hostImgMode = "rebus"; launchHostGame("images"); };
+          document.getElementById("imgModeLand").onclick = () => { hostImgMode = "landmarks"; launchHostGame("images"); };
+          arena.querySelectorAll(".rb-diff").forEach(b => b.onclick = () => { hostRebusDiff = b.dataset.rdiff; simpleCursor.rebus = 0; sfx(620, 0.07); launchHostGame("images"); });
+          bindHoldPeek(document.getElementById("arPeek"), document.getElementById("arAns"), document.getElementById("arShowTv"));
+          bindTimerBtn();
+          document.getElementById("arRandQ").onclick = () => { simpleCursor.rebus = Math.floor(Math.random() * list.length); sfx(640, 0.07); launchHostGame("images"); };
+          document.getElementById("arSendTv").onclick = () => { broadcastQ(`تحدي الصور · ${dirMeta.label}`, `${item.p1}  ${dirMeta.arrow}  ${item.p2}`, item.a, false); toast("طلع لغز الصورتين على التلفزيون!"); };
+          document.getElementById("arShowTv").onclick = () => { broadcastQ(`تحدي الصور · ${dirMeta.label}`, `${item.p1}  ${dirMeta.arrow}  ${item.p2}`, item.a, true); };
+          document.getElementById("arPrevQ").onclick = () => { simpleCursor.rebus = (idx - 1 + list.length) % list.length; sfx(480, 0.06); launchHostGame("images"); };
+          document.getElementById("arNextQ").onclick = () => { simpleCursor.rebus = idx + 1; sfx(580, 0.06); launchHostGame("images"); };
+          arena.querySelectorAll(".hsm-win").forEach(wb => wb.onclick = async () => {
+            const tid = Number(wb.dataset.wins), pts = state.doubleNext ? 200 : 100;
+            state.scores[tid] += pts; state.doubleNext = false;
+            if (typeof confetti === "function") confetti({ particleCount: 80, spread: 75, origin: { y: 0.45 } });
+            await saveRoom(roomCode, state); sfxWin(); renderHost();
+            simpleCursor.rebus = idx + 1; launchHostGame("images");
+          });
+        } else {
+          const list = QUESTION_BANK.images;
+          const idx = (simpleCursor.images || 0) % list.length;
+          const item = list[idx];
+          const pct = Math.round(((idx + 1) / list.length) * 100);
+          arena.innerHTML = `${topBar}
+            <div class="glass rounded-3xl p-6 sm:p-8 text-center space-y-5 border-2 border-violet-400/50 stage-pop shadow-2xl">
+              ${modeBar}
+              <div class="inline-block px-4 py-1 rounded-full bg-violet-500/25 border border-violet-400/50 text-violet-200 font-black text-xs">معلم ${idx + 1} من ${list.length} (${pct}%)</div>
+              <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-gradient-to-l from-violet-400 to-sky-400 rounded-full" style="width:${pct}%"></div></div>
+              ${timerBarHtml()}
+              <div class="flex justify-center"><div id="arMediaWrap" class="relative h-52 sm:h-68 w-full max-w-md rounded-2xl border-4 border-violet-400/50 shadow-2xl overflow-hidden bg-slate-900">
+                ${drawLandmarkSvg(item.wiki, String(idx))}
+                <img id="arRealPhoto" class="hidden absolute inset-0 w-full h-full object-cover stage-pop" alt="صورة المعلم" />
+                <span id="arMediaTag" class="absolute bottom-2 right-2 px-2.5 py-0.5 rounded-full bg-slate-950/75 text-[10px] font-bold text-violet-200 border border-white/15">رسمة توضيحية جاهزة</span>
+              </div></div>
+              <div class="text-2xl sm:text-3xl font-black text-white leading-relaxed">${item.q}</div>
+              <div id="arAns" class="rounded-2xl bg-emerald-950/80 border-2 border-emerald-400/60 py-3 px-6 text-xl sm:text-2xl font-black text-emerald-300 select-none">الجواب: ${item.a}</div>
+              <div class="flex flex-wrap justify-center gap-2">
+                <button id="arPeek" type="button" class="px-4 py-2.5 rounded-xl bg-amber-400/20 border-2 border-amber-400/50 text-amber-200 font-black text-xs sm:text-sm select-none">اضغط مطوّل لتشوف 👁️</button>
+                <button id="arTimerBtn" type="button" class="px-4 py-2.5 rounded-xl bg-rose-500/25 border border-rose-400/60 text-rose-200 font-black text-xs sm:text-sm">مؤقت 10 ث ⏱️</button>
+                <button id="arRandQ" type="button" class="px-4 py-2.5 rounded-xl bg-fuchsia-500/25 border border-fuchsia-400/60 text-fuchsia-200 font-black text-xs sm:text-sm">عشوائي 🔀</button>
+                <button id="arSendTv" type="button" class="px-4 py-2.5 rounded-xl bg-sky-500 text-slate-950 font-black text-xs sm:text-sm">اعرض على التلفزيون 📡</button>
+                <button id="arShowTv" type="button" class="px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-black text-xs sm:text-sm">اكشف للكل</button>
+                <button id="arPrevQ" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 border border-white/15 text-slate-200 font-black text-xs sm:text-sm">→ السابق</button>
+                <button id="arNextQ" type="button" class="px-5 py-2.5 rounded-xl gold-btn font-black text-xs sm:text-sm">التالي ←</button>
+              </div>
+              <div class="flex flex-wrap justify-center gap-2 pt-3 border-t border-white/10">
+                ${TEAMS_META.slice(0, state.teamCount).map(t => `<button type="button" data-wins="${t.id}" class="hsm-win px-4 py-2 rounded-xl ${t.bg} border-2 ${t.border} text-white font-black text-xs hover:scale-105 transition">${t.icon} فاز ${t.name} (+${state.doubleNext?200:100})</button>`).join('')}
+              </div>
+            </div>`;
+          fetchWikiPhoto(item.wiki).then(url => {
+            const imgEl = document.getElementById("arRealPhoto");
+            const tagEl = document.getElementById("arMediaTag");
+            if (!imgEl || !url) return;
+            imgEl.onload = () => { imgEl.classList.remove("hidden"); if (tagEl) tagEl.textContent = "صورة حقيقية"; };
+            imgEl.src = url;
+          });
+          document.getElementById("arBackBtn").onclick = backToPicker;
+          document.getElementById("arResetGameBtn").onclick = () => { simpleCursor.images = 0; launchHostGame("images"); };
+          document.getElementById("imgModeRebus").onclick = () => { hostImgMode = "rebus"; launchHostGame("images"); };
+          document.getElementById("imgModeLand").onclick = () => { hostImgMode = "landmarks"; launchHostGame("images"); };
+          bindHoldPeek(document.getElementById("arPeek"), document.getElementById("arAns"), document.getElementById("arShowTv"));
+          bindTimerBtn();
+          document.getElementById("arRandQ").onclick = () => { simpleCursor.images = Math.floor(Math.random() * list.length); sfx(640, 0.07); launchHostGame("images"); };
+          document.getElementById("arSendTv").onclick = () => { broadcastQ("تحدي المعالم", item.q, item.a, false); toast("طلع السؤال على التلفزيون!"); };
+          document.getElementById("arShowTv").onclick = () => { broadcastQ("تحدي المعالم", item.q, item.a, true); };
+          document.getElementById("arPrevQ").onclick = () => { simpleCursor.images = (idx - 1 + list.length) % list.length; sfx(480, 0.06); launchHostGame("images"); };
+          document.getElementById("arNextQ").onclick = () => { simpleCursor.images = idx + 1; sfx(580, 0.06); launchHostGame("images"); };
+          arena.querySelectorAll(".hsm-win").forEach(wb => wb.onclick = async () => {
+            const tid = Number(wb.dataset.wins), pts = state.doubleNext ? 200 : 100;
+            state.scores[tid] += pts; state.doubleNext = false;
+            if (typeof confetti === "function") confetti({ particleCount: 80, spread: 75, origin: { y: 0.45 } });
+            await saveRoom(roomCode, state); sfxWin(); renderHost();
+            simpleCursor.images = idx + 1; launchHostGame("images");
+          });
+        }
+      } else {
+        const list = QUESTION_BANK[gid] || QUESTION_BANK.fawazeer;
+        const idx = (simpleCursor[gid] || 0) % list.length;
+        const item = list[idx];
+        const pct = Math.round(((idx + 1) / list.length) * 100);
+        const flagHtml = item.flag ? `<div class="flex justify-center"><img src="https://flagcdn.com/w320/${item.flag}.png" alt="علم الدولة" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden')" class="h-36 sm:h-48 rounded-2xl border-4 border-white/25 shadow-2xl object-cover stage-pop" /><div class="hidden h-28 px-8 rounded-2xl bg-slate-900 border-2 border-amber-400/50 flex items-center justify-center font-black text-amber-200 text-lg">العلم متاح عند الاتصال بالإنترنت</div></div>` : "";
+        // For تحدي الصور: instant crisp drawn SVG landmark + automatic real photo overlay when online!
+        const wikiHtml = item.wiki ? `<div class="flex justify-center"><div id="arMediaWrap" class="relative h-52 sm:h-68 w-full max-w-md rounded-2xl border-4 border-violet-400/50 shadow-2xl overflow-hidden bg-slate-900">
+            ${drawLandmarkSvg(item.wiki, String(idx))}
+            <img id="arRealPhoto" class="hidden absolute inset-0 w-full h-full object-cover stage-pop" alt="صورة المعلم" />
+            <span id="arMediaTag" class="absolute bottom-2 right-2 px-2.5 py-0.5 rounded-full bg-slate-950/75 text-[10px] font-bold text-violet-200 border border-white/15">رسمة توضيحية جاهزة</span>
+          </div></div>` : "";
+        // Warm Ramadan lantern visual header for فوازير أبو عمر!
+        const fawBanner = gid === "fawazeer" ? `<div class="flex justify-center"><div class="px-5 py-2 rounded-2xl bg-gradient-to-r from-amber-600/30 via-orange-500/25 to-amber-600/30 border border-amber-400/50 flex items-center gap-3">
+            <span class="text-2xl">🏮</span>
+            <span class="font-black text-amber-200 text-sm">مجلس فوازير أبو عمر — فكّر بذكاء واضغط تلميح عند الحاجة!</span>
+          </div></div>` : "";
+        const hintBtnHtml = item.h ? `<button id="arHintBtn" type="button" class="px-4 py-2.5 rounded-xl bg-teal-500/25 border border-teal-400/60 text-teal-200 font-black text-xs">تلميح 💡</button>` : "";
+        arena.innerHTML = `${topBar}
+          <div class="glass rounded-3xl p-6 sm:p-8 text-center space-y-5 border-2 border-amber-400/45 stage-pop shadow-2xl">
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <span class="px-4 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 font-black text-xs">سؤال ${idx + 1} من ${list.length} (${pct}%)</span>
+              ${item.flag ? '<span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-black text-xs">علم حقيقي HD</span>' : ''}
+              ${(!item.flag && gid === "flags") ? '<span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 font-black text-xs">مثل شعبي خليجي</span>' : ''}
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-gradient-to-l from-amber-400 to-sky-400 rounded-full transition-all" style="width:${pct}%"></div></div>
+            ${fawBanner}
+            ${timerBarHtml()}
+            ${flagHtml}
+            ${wikiHtml}
+            <div class="text-2xl sm:text-4xl font-black text-white leading-relaxed">${item.q}</div>
+            <div id="arHintBox" class="hidden rounded-xl bg-teal-950/70 border border-teal-400/50 py-2 px-4 text-sm font-bold text-teal-200"></div>
+            <div id="arAns" class="rounded-2xl bg-emerald-950/80 border-2 border-emerald-400/60 py-3 px-6 text-xl sm:text-2xl font-black text-emerald-300 select-none">الجواب: ${item.a}</div>
+            <div class="flex flex-wrap justify-center gap-2">
+              <button id="arPeek" type="button" class="px-4 py-2.5 rounded-xl bg-amber-400/20 border-2 border-amber-400/50 text-amber-200 font-black text-xs sm:text-sm select-none">اضغط مطوّل لتشوف 👁️</button>
+              ${hintBtnHtml}
+              <button id="arTimerBtn" type="button" class="px-4 py-2.5 rounded-xl bg-rose-500/25 border border-rose-400/60 text-rose-200 font-black text-xs sm:text-sm">مؤقت 10 ث ⏱️</button>
+              <button id="arRandQ" type="button" class="px-4 py-2.5 rounded-xl bg-fuchsia-500/25 border border-fuchsia-400/60 text-fuchsia-200 font-black text-xs sm:text-sm">عشوائي 🔀</button>
+              <button id="arSendTv" type="button" class="px-4 py-2.5 rounded-xl bg-sky-500 text-slate-950 font-black text-xs sm:text-sm">اعرض على التلفزيون 📡</button>
+              <button id="arShowTv" type="button" class="px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-black text-xs sm:text-sm">اكشف للكل</button>
+              <button id="arPrevQ" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 border border-white/15 text-slate-200 font-black text-xs sm:text-sm">→ السابق</button>
+              <button id="arNextQ" type="button" class="px-5 py-2.5 rounded-xl gold-btn font-black text-xs sm:text-sm">السؤال التالي ←</button>
+            </div>
+            <div class="flex flex-wrap justify-center gap-2 pt-3 border-t border-white/10">
+              ${TEAMS_META.slice(0, state.teamCount).map(t => `<button type="button" data-wins="${t.id}" class="hsm-win px-4 py-2 rounded-xl ${t.bg} border-2 ${t.border} text-white font-black text-xs hover:scale-105 transition">${t.icon} فاز ${t.name} (+${state.doubleNext?200:100})</button>`).join('')}
+            </div>
+          </div>`;
+        if (item.wiki) {
+          fetchWikiPhoto(item.wiki).then(url => {
+            const imgEl = document.getElementById("arRealPhoto");
+            const tagEl = document.getElementById("arMediaTag");
+            if (!imgEl || !url) return;
+            imgEl.onload = () => {
+              imgEl.classList.remove("hidden");
+              if (tagEl) tagEl.textContent = "صورة حقيقية";
+            };
+            imgEl.src = url;
+          });
+        }
+        document.getElementById("arBackBtn").onclick = backToPicker;
+        document.getElementById("arResetGameBtn").onclick = () => { simpleCursor[gid] = 0; launchHostGame(gid); };
+        bindHoldPeek(document.getElementById("arPeek"), document.getElementById("arAns"), document.getElementById("arShowTv"));
+        bindTimerBtn();
+        if (item.h) {
+          document.getElementById("arHintBtn").onclick = () => {
+            const hb = document.getElementById("arHintBox");
+            hb.textContent = `تلميح: ${item.h}`;
+            hb.classList.remove("hidden"); sfx(620, 0.08);
+          };
+        }
+        document.getElementById("arRandQ").onclick = () => {
+          simpleCursor[gid] = Math.floor(Math.random() * list.length);
+          sfx(640, 0.07); launchHostGame(gid);
+        };
+        document.getElementById("arSendTv").onclick = () => { broadcastQ(gMeta.title, item.q, item.a, false); toast("طلع السؤال على التلفزيون!"); };
+        document.getElementById("arShowTv").onclick = () => { broadcastQ(gMeta.title, item.q, item.a, true); };
+        document.getElementById("arPrevQ").onclick = () => { simpleCursor[gid] = (idx - 1 + list.length) % list.length; sfx(480, 0.06); launchHostGame(gid); };
+        document.getElementById("arNextQ").onclick = () => { simpleCursor[gid] = idx + 1; sfx(580, 0.06); launchHostGame(gid); };
+        arena.querySelectorAll(".hsm-win").forEach(wb => wb.onclick = async () => {
+          const tid = Number(wb.dataset.wins), pts = state.doubleNext ? 200 : 100;
+          state.scores[tid] += pts; state.doubleNext = false;
+          if (typeof confetti === "function") confetti({ particleCount: 80, spread: 75, origin: { y: 0.45 } });
+          await saveRoom(roomCode, state); sfxWin(); renderHost();
+          simpleCursor[gid] = idx + 1; launchHostGame(gid);
+        });
+      }
+    }
+
+    document.querySelectorAll(".hg-launch").forEach(b => b.onclick = () => launchHostGame(b.dataset.launch));
+
+    document.getElementById("hostUnlockBtn").onclick = async () => { state.open = true; state.buzzes = []; state.lastEvent = "الأجراس مفتوحة الآن!"; await saveRoom(roomCode, state); renderHost(); toast("تم فتح الأجراس للكل 🔓"); };
+    document.getElementById("hostLockBtn").onclick = async () => { state.open = false; await saveRoom(roomCode, state); renderHost(); toast("تم قفل الأجراس 🔒"); };
+    document.getElementById("toggleDoubleBtn").onclick = async () => { state.doubleNext = !state.doubleNext; await saveRoom(roomCode, state); renderHost(); };
+    document.getElementById("clearVotesBtn").onclick = async () => { state.votes = {}; await saveRoom(roomCode, state); renderHost(); };
+    document.getElementById("resetPtsBtn").onclick = async () => { state.scores = [0,0,0,0]; await saveRoom(roomCode, state); renderHost(); };
+    document.getElementById("hostOpenTvBtn").onclick = () => {
+      const u = `${window.location.href.split("?")[0]}?room=${roomCode}&role=tv`;
+      navigator.clipboard?.writeText(u).then(() => toast("تم نسخ رابط شاشة التلفزيون! 📺")).catch(() => toast(u));
+    };
+    document.getElementById("hostCopyBtn").onclick = () => {
+      const t = document.getElementById("joinUrlText").textContent;
+      navigator.clipboard?.writeText(t).then(() => toast("تم نسخ رابط اللاعبين!")).catch(() => toast(t));
+    };
+    document.getElementById("hostSwitchBtn").onclick = () => location.reload();
+
+    document.getElementById("pRoomInput").addEventListener("change", async (e) => {
+      const c = e.target.value.trim();
+      if (c) { const d = await readRoom(c); if (d) { state = d; renderPlayerTeamPicker(); } }
+    });
+    document.getElementById("pJoinBtn").onclick = async () => {
+      roomCode = document.getElementById("pRoomInput").value.trim();
+      myName = document.getElementById("pNameInput").value.trim() || "لاعب";
+      if (!roomCode) { toast("اكتب رمز الغرفة أولاً"); return; }
+      const d = (await readRoom(roomCode)) || defaultState();
+      d.players[myId] = { id: myId, name: myName, team: myTeam };
+      state = d; await saveRoom(roomCode, state);
+      document.getElementById("joinForm").classList.add("hidden");
+      document.getElementById("playerPad").classList.remove("hidden");
+      renderPlayerPad();
+      if (pollId) clearInterval(pollId);
+      pollId = setInterval(async () => {
+        const cur = await readRoom(roomCode);
+        if (cur) { state = cur; renderPlayerPad(); }
+      }, useFirebase ? 500 : 800);
+    };
+    document.getElementById("bigBuzzBtn").onclick = async () => {
+      if (!state.open) return;
+      const cur = (await readRoom(roomCode)) || state;
+      if (cur.buzzes.some(b => b.id === myId)) return;
+      cur.buzzes.push({ id: myId, name: myName, team: myTeam, ts: Date.now() });
+      state = cur; await saveRoom(roomCode, cur);
+      beep(920, 0.16); if (navigator.vibrate) navigator.vibrate(120);
+      renderPlayerPad();
+    };
+
+    document.getElementById("tvConnectBtn").onclick = async () => {
+      roomCode = document.getElementById("tvRoomInput").value.trim();
+      if (!roomCode) { toast("أدخل رمز الغرفة"); return; }
+      const d = await readRoom(roomCode);
+      if (d) state = d;
+      document.getElementById("tvJoinGate").classList.add("hidden");
+      document.getElementById("tvBoard").classList.remove("hidden");
+      renderTv();
+      if (pollId) clearInterval(pollId);
+      pollId = setInterval(async () => {
+        const cur = await readRoom(roomCode);
+        if (cur) { state = cur; renderTv(); }
+      }, useFirebase ? 500 : 800);
+    };
+
+    document.getElementById("chooseHostBtn").onclick = startHost;
+    document.getElementById("choosePlayerBtn").onclick = () => {
+      role = "player";
+      document.getElementById("roleView").classList.add("hidden");
+      document.getElementById("playerView").classList.remove("hidden");
+      renderPlayerTeamPicker();
+    };
+    document.getElementById("chooseTvBtn").onclick = () => {
+      role = "tv";
+      document.getElementById("roleView").classList.add("hidden");
+      document.getElementById("tvView").classList.remove("hidden");
+    };
+
+    const params = new URLSearchParams(location.search);
+    if (params.get("role") === "player") {
+      document.getElementById("choosePlayerBtn").click();
+      if (params.get("room")) document.getElementById("pRoomInput").value = params.get("room");
+    } else if (params.get("role") === "tv") {
+      document.getElementById("chooseTvBtn").click();
+      if (params.get("room")) {
+        document.getElementById("tvRoomInput").value = params.get("room");
+        document.getElementById("tvConnectBtn").click();
+      }
+    }
+
+    // === SMART MAJLIS FEATURES (Merged from بوابة المجلس الرمضاني) ===
+    const MJ_NIGHTS_KEY = "ramadan_majlis_nights_v1";
+    let mjStreaks = [0, 0, 0, 0];
+    let mjBestStreak = { team: 0, count: 0 };
+    let mjMaxDeficit = [0, 0, 0, 0];
+    let mjVarTeam = 0;
+
+    function mjTrackScoreWin(tid) {
+      for (let i = 0; i < 4; i++) {
+        mjStreaks[i] = (i === tid) ? mjStreaks[i] + 1 : 0;
+      }
+      if (mjStreaks[tid] > mjBestStreak.count) {
+        mjBestStreak = { team: tid, count: mjStreaks[tid] };
+      }
+      const activeScores = state.scores.slice(0, state.teamCount);
+      const leader = Math.max(...activeScores);
+      for (let i = 0; i < state.teamCount; i++) {
+        const def = leader - state.scores[i];
+        if (def > mjMaxDeficit[i]) mjMaxDeficit[i] = def;
+      }
+      const sb = document.getElementById("mjStreakBadge");
+      if (sb) {
+        if (mjStreaks[tid] >= 2) {
+          sb.textContent = `🔥 ${TEAMS_META[tid].name}: ${mjStreaks[tid]} صح ورا بعض!`;
+          sb.classList.remove("hidden");
+        } else {
+          sb.classList.add("hidden");
+        }
+      }
+    }
+
+    // Hook into every win button click via event delegation (non-invasive!)
+    document.addEventListener("click", (ev) => {
+      const btn = ev.target.closest("[data-winh], [data-winsj], [data-wins], [data-add]");
+      if (!btn) return;
+      const tid = Number(btn.dataset.winh ?? btn.dataset.winsj ?? btn.dataset.wins ?? btn.dataset.add);
+      if (!Number.isNaN(tid) && tid >= 0 && tid < 4) mjTrackScoreWin(tid);
+    });
+
+    function mjGetNights() {
+      try { return JSON.parse(localStorage.getItem(MJ_NIGHTS_KEY) || "[]"); } catch { return []; }
+    }
+    function mjSaveNightRecord() {
+      const arr = mjGetNights();
+      const active = TEAMS_META.slice(0, state.teamCount).map(t => ({ name: t.name, score: state.scores[t.id] || 0 }));
+      active.sort((a, b) => b.score - a.score);
+      const champ = active[0];
+      const dateStr = new Date().toLocaleDateString("ar-SA", { weekday: "short", month: "short", day: "numeric" });
+      arr.unshift({ date: dateStr, champ: champ.name, score: champ.score, scoresText: active.map(x => `${x.name}: ${x.score}`).join(" · ") });
+      localStorage.setItem(MJ_NIGHTS_KEY, JSON.stringify(arr.slice(0, 30)));
+      toast("انحفظت السهرة في سجل ليالي رمضان! 🏆");
+      mjRenderNights();
+    }
+    function mjRenderNights() {
+      const arr = mjGetNights();
+      const sumEl = document.getElementById("mjNightsSummary");
+      const listEl = document.getElementById("mjNightsList");
+      if (!sumEl || !listEl) return;
+      if (!arr.length) {
+        sumEl.textContent = "ما في ليالي محفوظة بعد — احفظ أول سهرة الليلة!";
+        listEl.innerHTML = "";
+        return;
+      }
+      const wins = {};
+      arr.forEach(n => { wins[n.champ] = (wins[n.champ] || 0) + 1; });
+      const top = Object.entries(wins).sort((a, b) => b[1] - a[1])[0];
+      sumEl.textContent = `إجمالي الليالي: ${arr.length} · المتصدر: ${top[0]} (${top[1]} فوز)`;
+      listEl.innerHTML = arr.map((n, i) => `
+        <div class="rounded-2xl bg-slate-900/90 border border-white/10 p-3 flex items-center justify-between gap-2 text-xs">
+          <div>
+            <div class="font-black text-amber-300">ليلة ${arr.length - i} — ${n.date}</div>
+            <div class="text-slate-300 mt-0.5">${n.scoresText}</div>
+          </div>
+          <span class="whitespace-nowrap shrink-0 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-black">🏆 ${n.champ}</span>
+        </div>`).join("");
+    }
+
+    // Studio SFX
+    function mjPlayClap() {
+      if (hostMuted) return;
+      [0, 65, 130, 210, 285].forEach((d, idx) => setTimeout(() => origBeep(420 + idx * 45, 0.045), d));
+    }
+    function mjPlayDrum() {
+      if (hostMuted) return;
+      [0, 120, 240, 360, 480].forEach((d) => setTimeout(() => origBeep(110, 0.08), d));
+      setTimeout(() => origBeep(180, 0.22), 610);
+    }
+    function mjPlayWhistle() {
+      if (hostMuted) return;
+      origBeep(1480, 0.28); setTimeout(() => origBeep(1620, 0.18), 160);
+    }
+
+    const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+    bind("mjClapBtn", () => { mjPlayClap(); toast("👏 تصفيق المجلس!"); });
+    bind("mjDrumBtn", () => { mjPlayDrum(); toast("🥁 تشويق...!"); });
+    bind("mjWhistleBtn", () => { mjPlayWhistle(); toast("📯 صافرة الحكم!"); });
+    bind("mjPauseBtn", () => document.getElementById("mjPauseOverlay")?.classList.remove("hidden"));
+    bind("mjResumeBtn", () => document.getElementById("mjPauseOverlay")?.classList.add("hidden"));
+
+    // Coin Flip (قرعة البداية)
+    bind("mjCoinBtn", () => {
+      document.getElementById("mjCoinModal").classList.remove("hidden");
+      document.getElementById("mjCoinResult").textContent = "اضغط الزر لتحديد الفريق البادئ!";
+      document.getElementById("mjCoinDisc").textContent = "؟";
+    });
+    bind("mjCoinClose", () => document.getElementById("mjCoinModal").classList.add("hidden"));
+    bind("mjCoinFlip", () => {
+      const disc = document.getElementById("mjCoinDisc");
+      const res = document.getElementById("mjCoinResult");
+      const winner = Math.floor(Math.random() * state.teamCount);
+      disc.style.transform = "rotateY(1080deg)";
+      res.textContent = "جاري القرعة...";
+      mjPlayDrum();
+      setTimeout(() => {
+        disc.style.transform = "rotateY(0deg)";
+        disc.textContent = TEAMS_META[winner].icon;
+        res.textContent = `البداية عند: ${TEAMS_META[winner].name}!`;
+        if (typeof confetti === "function") confetti({ particleCount: 50, spread: 60, origin: { y: 0.5 } });
+        sfxWin();
+      }, 680);
+    });
+
+    // VAR Modal
+    bind("mjVarBtn", () => {
+      const modal = document.getElementById("mjVarModal");
+      const bar = document.getElementById("mjVarBar");
+      const title = document.getElementById("mjVarTitle");
+      const desc = document.getElementById("mjVarDesc");
+      const acts = document.getElementById("mjVarActions");
+      const tpick = document.getElementById("mjVarTeamPick");
+      modal.classList.remove("hidden");
+      acts.classList.add("hidden"); tpick.classList.add("hidden");
+      title.textContent = "جاري مراجعة اللقطة...";
+      desc.textContent = "الحكم يراجع الكاميرات في المجلس الآن...";
+      bar.style.transition = "none"; bar.style.width = "0%";
+      void bar.offsetWidth;
+      bar.style.transition = "width 1.6s ease"; bar.style.width = "100%";
+      mjPlayDrum();
+      setTimeout(() => {
+        title.textContent = "القرار جاهز عند المذيع!";
+        desc.textContent = "اختر الفريق ثم اعتمد قرار الـ VAR:";
+        tpick.innerHTML = TEAMS_META.slice(0, state.teamCount).map(t =>
+          `<button type="button" data-vart="${t.id}" class="px-3 py-1.5 rounded-xl border text-xs font-black ${t.id===mjVarTeam?'bg-amber-400 text-slate-950 border-amber-300':'bg-slate-900 text-slate-200 border-white/15'}">${t.icon} ${t.name}</button>`
+        ).join("");
+        tpick.querySelectorAll("[data-vart]").forEach(b => b.onclick = () => {
+          mjVarTeam = Number(b.dataset.vart);
+          tpick.querySelectorAll("[data-vart]").forEach(x => {
+            const on = Number(x.dataset.vart) === mjVarTeam;
+            x.className = `px-3 py-1.5 rounded-xl border text-xs font-black ${on?'bg-amber-400 text-slate-950 border-amber-300':'bg-slate-900 text-slate-200 border-white/15'}`;
+          });
+        });
+        tpick.classList.remove("hidden");
+        acts.classList.remove("hidden");
+        mjPlayWhistle();
+      }, 1650);
+    });
+    bind("mjVarClose", () => document.getElementById("mjVarModal").classList.add("hidden"));
+    bind("mjVarApprove", async () => {
+      state.scores[mjVarTeam] += 100;
+      state.lastEvent = `VAR: هدف صحيح لـ ${TEAMS_META[mjVarTeam].name} (+100)`;
+      if (typeof confetti === "function") confetti({ particleCount: 70, spread: 70, origin: { y: 0.45 } });
+      await saveRoom(roomCode, state); renderHost();
+      document.getElementById("mjVarModal").classList.add("hidden");
+      sfxWin(); toast(`✅ VAR اعتمد +100 لـ ${TEAMS_META[mjVarTeam].name}!`);
+    });
+    bind("mjVarReject", () => {
+      document.getElementById("mjVarModal").classList.add("hidden");
+      origBeep(240, 0.25); toast("❌ VAR رفض النقطة (تسلل!)");
+    });
+
+    // Nights Log Modal
+    bind("mjNightsBtn", () => { mjRenderNights(); document.getElementById("mjNightsModal").classList.remove("hidden"); });
+    bind("mjNightsClose", () => document.getElementById("mjNightsModal").classList.add("hidden"));
+    bind("mjNightsAdd", () => mjSaveNightRecord());
+    bind("mjNightsClear", () => { localStorage.removeItem(MJ_NIGHTS_KEY); mjRenderNights(); toast("انمسح سجل الليالي."); });
+
+    // Coronation Modal (التتويج)
+    bind("mjCrownBtn", () => {
+      const active = TEAMS_META.slice(0, state.teamCount).map(t => ({ ...t, sc: state.scores[t.id] || 0 }));
+      active.sort((a, b) => b.sc - a.sc);
+      const champ = active[0];
+      document.getElementById("mjWinName").textContent = `${champ.icon} ${champ.name}`;
+      document.getElementById("mjWinScore").textContent = `بمجموع ${champ.sc} نقطة`;
+      document.getElementById("mjWinStreak").textContent = mjBestStreak.count > 0 ? `${mjBestStreak.count} (${TEAMS_META[mjBestStreak.team].name})` : "—";
+      const cbTeam = mjMaxDeficit.slice(0, state.teamCount).map((d, i) => ({ d, i })).sort((a, b) => b.d - a.d)[0];
+      document.getElementById("mjWinComeback").textContent = (cbTeam && cbTeam.d > 0 && cbTeam.i === champ.id) ? `قلب فرق ${cbTeam.d}!` : (cbTeam && cbTeam.d > 0 ? `${TEAMS_META[cbTeam.i].name} (-${cbTeam.d})` : "—");
+      document.getElementById("mjWinModal").classList.remove("hidden");
+      if (typeof confetti === "function") confetti({ particleCount: 150, spread: 95, origin: { y: 0.4 } });
+      sfxWin();
+    });
+    bind("mjWinClose", () => document.getElementById("mjWinModal").classList.add("hidden"));
+    bind("mjWinSave", () => { mjSaveNightRecord(); document.getElementById("mjWinModal").classList.add("hidden"); });
+    bind("mjWinNew", async () => {
+      state.scores = [0, 0, 0, 0]; mjStreaks = [0, 0, 0, 0]; mjBestStreak = { team: 0, count: 0 }; mjMaxDeficit = [0, 0, 0, 0];
+      hostHuroofOwners = {}; sjHostUsed = new Set(); simpleCursor = {};
+      await saveRoom(roomCode, state); renderHost();
+      document.getElementById("mjWinModal").classList.add("hidden");
+      toast("بدأت سهرة رمضانية جديدة! 🌙");
+    });
+
+  </script>
+</body>
+</html>
